@@ -10,6 +10,9 @@ import {
   StyleSheet,
   ScrollView,
   Keyboard,
+  Switch,
+  Modal,
+  ActivityIndicator,
   Alert,
 } from "react-native";
 import { RootState } from "../../redux/store";
@@ -24,8 +27,7 @@ import { CommonActions } from "@react-navigation/native";
 import { clothesList, localization } from "../../utils/localization";
 import { defaultCategories } from "./Category";
 import { launchImageLibrary, launchCamera } from "react-native-image-picker";
-import ReactNativeBlobUtil from "react-native-blob-util";
-import ImageResizer from "@bam.tech/react-native-image-resizer";
+import { cutout, cutoutText, hasCutout, pickSource } from "../../utils/cutout";
 import {
   getCollectionSortValue,
   getOrderedCollectionTags,
@@ -39,6 +41,8 @@ export const BulkModeForm = ({
   route: any;
 }) => {
   const { selectedCategory } = route.params;
+  const [autoRemove, setAutoRemove] = useState(hasCutout);
+  const [progress, setProgress] = useState("");
   const [prefix, setPrefix] = useState("");
   const [imageNum, setImageNum] = useState(2);
   const [openType, setOpenType] = useState(false);
@@ -85,22 +89,15 @@ export const BulkModeForm = ({
   }, [selectedCategory, language, storedCatTypes]);
 
   const createItemsFromUris = async (uris: string[]) => {
+    let skipped = 0;
     try {
       for (let i = 0; i < uris.length; i++) {
-        const response = await ImageResizer.createResizedImage(
-          uris[i],
-          500,
-          500,
-          "JPEG",
-          40,
-          0,
-        );
-
-        const imgBase64 = await ReactNativeBlobUtil.fs.readFile(
-          response.uri,
-          "base64",
-        );
-
+        setProgress(cutoutText.busy[language] + " " + (i + 1) + "/" + uris.length);
+        const source = await pickSource(uris[i]);
+        const imgBase64 = autoRemove
+          ? (await cutout(source, "", false, language).catch(() => null)) || source
+          : source;
+        if (autoRemove && imgBase64 === source) skipped++;
         dispatch(
           addItem({
             name: prefix + ` ${i + 1}`,
@@ -114,6 +111,7 @@ export const BulkModeForm = ({
             quantity: 1,
             purchaseDate: JSON.stringify(new Date()),
             image: imgBase64,
+            originalImage: imgBase64 === source ? undefined : source,
             automaticColor: false,
             primaryColor: "",
             secondaryColor: "",
@@ -121,6 +119,7 @@ export const BulkModeForm = ({
           }),
         );
       }
+      if (skipped) Alert.alert(cutoutText.fallback[language] + " (" + skipped + ")");
       navigation.popToTop();
       navigation.dispatch(CommonActions.goBack());
     } catch (error) {
@@ -129,6 +128,8 @@ export const BulkModeForm = ({
         "Error",
         `Something went wrong while processing images: ${error}`,
       );
+    } finally {
+      setProgress("");
     }
   };
 
@@ -196,6 +197,12 @@ export const BulkModeForm = ({
     <ThemeView>
       <BackButton pageTitle={localization.addMultiItems[language]} />
 
+      <Modal visible={!!progress} transparent onRequestClose={() => undefined}>
+        <View style={{flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#10231ecc"}}>
+          <ActivityIndicator color="white" size="large" />
+          <Text style={{color: "white", marginTop: 14}}>{progress}</Text>
+        </View>
+      </Modal>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -286,6 +293,12 @@ export const BulkModeForm = ({
             </View>
           )}
 
+          {hasCutout && (
+            <View style={styles.infoRow}>
+              <ThemeText customStyle={{flex: 1}}>{cutoutText.auto[language]}</ThemeText>
+              <Switch value={autoRemove} onValueChange={setAutoRemove} />
+            </View>
+          )}
           <View style={styles.buttonGroup}>
             <Button
               style={styles.actionButton}

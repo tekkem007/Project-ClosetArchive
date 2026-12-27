@@ -1,3 +1,5 @@
+> This document describes the earlier thumbnail-only release. See [CUTOUTS.md](CUTOUTS.md) for the current Android editor, storage, build and testing details.
+
 # ClosetArchive — larger thumbnails fork
 
 Based on the upstream MIT-licensed v1.2.0 release (commit

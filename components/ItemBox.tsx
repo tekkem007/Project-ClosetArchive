@@ -1,3 +1,4 @@
+import { photoUri } from "../utils/cutout";
 import {
   View,
   Image,
@@ -69,18 +70,16 @@ export const ItemBox = ({
   const storedCatTypes = useSelector(
     (state: RootState) => state.CategoryList.CategoryCustomTypes,
   );
-  const combinedCustomTypes = storedCatTypes
-    ? [].concat(...storedCatTypes.map(x => x?.customTypes))
-    : [];
+  const combinedCustomTypes = storedCatTypes?.flatMap(x => x?.customTypes ?? []) ?? [];
   return (
     <TouchableWithoutFeedback onPress={handleTap}>
       <Animated.View style={[styles.wrapper, animatedStyle]}>
         <GestureDetector gesture={scaleHandler}>
           <View style={thumbnailGridStyles.tile}>
-            <Image
-              source={layoutFinder(type, combinedCustomTypes)}
+            <View
+              pointerEvents="none"
               style={[
-                styles.overlaySprite,
+                styles.heatBorder,
                 {
                   borderColor: storedSettings.enableHeatMap
                     ? HeatBorderColor
@@ -89,6 +88,9 @@ export const ItemBox = ({
                 },
               ]}
             />
+            {!image && (
+              <Image source={layoutFinder(type, combinedCustomTypes)} style={styles.overlaySprite} />
+            )}
             <Text
               style={thumbnailGridStyles.label}
               numberOfLines={2}
@@ -98,7 +100,7 @@ export const ItemBox = ({
 
             {image !== "" ? (
               <Image
-                source={{ uri: `data:image/*;base64,${image}` }}
+                source={{ uri: photoUri(image) }}
                 style={thumbnailGridStyles.photo}
               />
             ) : (
@@ -133,6 +135,7 @@ const styles = StyleSheet.create({
   wrapper: {
     width: "100%",
   },
+  heatBorder: { ...StyleSheet.absoluteFillObject, zIndex: 20, borderRadius: 8 },
   overlaySprite: {
     position: "absolute",
     zIndex: 20,

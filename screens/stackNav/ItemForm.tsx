@@ -1,6 +1,9 @@
 // import { useNavigation } from "@react-navigation/native";
 import {
   Image,
+  ActivityIndicator,
+  Alert,
+  Switch as NativeSwitch,
   Pressable,
   StyleSheet,
   Text,
@@ -37,7 +40,7 @@ import { DatePicker } from "../../components/DatePicker";
 import { RandomNamesP1, fitList, sizeList, seasonList } from "../../utils/data";
 import { colors as appColors } from "./../../utils/colors";
 import ReactNativeBlobUtil from "react-native-blob-util";
-import ImageResizer from "@bam.tech/react-native-image-resizer";
+import { cutout, cutoutText, hasCutout, pickSource } from "../../utils/cutout";
 import {
   getCollectionSortValue,
   getOrderedCollectionTags,
@@ -99,6 +102,10 @@ export const ItemForm = ({
   const [imageUrl, setImageUrl] = useState<string>(
     storedItems ? storedItems.image : "",
   );
+  const [originalImage, setOriginalImage] = useState(storedItems?.originalImage || "");
+  const [processing, setProcessing] = useState(false);
+  const [autoRemove, setAutoRemove] = useState(hasCutout);
+  const lang = storedSettings.language ?? 0;
   const [errorsList, setErrorsList] = useState<string[]>([]);
   const [colors, setColors] = useState([
     storedItems?.primaryColor || "",
@@ -164,6 +171,7 @@ export const ItemForm = ({
   }
 
   function addItemHandler() {
+    if (processing) return;
     const errors = [];
 
     if (name.length <= 0) {
@@ -196,6 +204,7 @@ export const ItemForm = ({
           quantity: quantity === 0 ? 1 : quantity,
           purchaseDate: JSON.stringify(purchaseDate),
           image: imageUrl,
+          originalImage: originalImage || undefined,
           automaticColor: isAutoOn,
           primaryColor: colors[0],
           secondaryColor: colors[1],
@@ -225,6 +234,7 @@ export const ItemForm = ({
           quantity: quantity === 0 ? 1 : quantity,
           purchaseDate: JSON.stringify(purchaseDate),
           image: imageUrl,
+          originalImage: originalImage || undefined,
           automaticColor: isAutoOn,
           primaryColor: colors[0],
           secondaryColor: colors[1],
@@ -268,82 +278,48 @@ export const ItemForm = ({
       console.log("colorExtractor error:", e);
     }
   };
-  const handleImagePicker = async (type: number) => {
-    if (type == 0) {
-      await launchImageLibrary(
-        {
-          mediaType: "photo",
-          selectionLimit: 1,
-        },
-        response => {
-          if (response.didCancel) {
-            console.log("Image picker cancelled");
-          } else if (response.errorCode) {
-            console.log("Image picker error: ", response.errorMessage);
-          } else if (response.assets?.[0]?.uri) {
-            ImageResizer.createResizedImage(
-              response.assets[0].uri!,
-              500,
-              500,
-              "JPEG",
-              40,
-              0,
-              null,
-            )
-              .then(async response => {
-                const base64 = await ReactNativeBlobUtil.fs.readFile(
-                  response.uri,
-                  "base64",
-                );
-                console.log("imageSize", response.size);
-                setImageUrl(base64 || "");
-                setImageModalVisible(false);
-              })
-              .catch(err => {
-                console.log("image comparison error: ", err);
-              });
-          }
-        },
-      );
-    } else if (1) {
-      try {
-        await launchCamera(
-          {
-            mediaType: "photo",
-          },
-          response => {
-            if (response.didCancel) {
-              console.log("Image picker cancelled");
-            } else if (response.errorCode) {
-              console.log("Image picker error: ", response.errorMessage);
-            } else if (response.assets?.[0]?.uri) {
-              ImageResizer.createResizedImage(
-                response.assets[0].uri!,
-                500,
-                500,
-                "JPEG",
-                40,
-                0,
-                null,
-              )
-                .then(async response => {
-                  const base64 = await ReactNativeBlobUtil.fs.readFile(
-                    response.uri,
-                    "base64",
-                  );
-                  console.log("imageSize", response.size);
-                  setImageUrl(base64 || "");
-                  setImageModalVisible(false);
-                })
-                .catch(err => {
-                  console.log("image comparison error: ", err);
-                });
-            }
-          },
-        );
-      } catch (error) {
-        console.log("permission error", error);
+  async function editPhoto(source: string, previous: string, fresh: boolean) {
+    try {
+      const result = fresh && !autoRemove ? source : await cutout(source, previous, true, lang);
+      if (!result) return;
+      setImageUrl(result);
+      setOriginalImage(result === source ? "" : source);
+      if (isAutoOn) colorsExtractor(result);
+    } catch {
+      if (fresh) {
+        setImageUrl(source);
+        setOriginalImage("");
       }
+      Alert.alert(cutoutText.failure[lang]);
+    }
+  }
+
+  async function editCurrent() {
+    if (processing || !imageUrl) return;
+    setProcessing(true);
+    try {
+      await editPhoto(originalImage || imageUrl, originalImage ? imageUrl : "", false);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  const handleImagePicker = async (mode: number) => {
+    if (processing) return;
+    setImageModalVisible(false);
+    setProcessing(true);
+    try {
+      const response = mode === 0
+        ? await launchImageLibrary({mediaType: "photo", selectionLimit: 1})
+        : await launchCamera({mediaType: "photo"});
+      if (response.didCancel) return;
+      const uri = response.assets?.[0]?.uri;
+      if (!uri) throw new Error("Photo unavailable");
+      await editPhoto(await pickSource(uri), "", true);
+    } catch {
+      Alert.alert(cutoutText.failure[lang]);
+    } finally {
+      setProcessing(false);
     }
   };
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
@@ -370,9 +346,16 @@ export const ItemForm = ({
       <CustomModal
         setVisible={setImageModalVisible}
         visible={imageModalVisible}
+        maxHeight={480}
         label={localization.import_image[storedSettings.language]}
       >
-        <View className="px-6 gap-y-5 mt-5">
+        <View className="gap-y-3 mt-2">
+          {hasCutout && (
+            <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
+              <ThemeText customStyle={{flex: 1}}>{cutoutText.auto[lang]}</ThemeText>
+              <NativeSwitch value={autoRemove} onValueChange={setAutoRemove} />
+            </View>
+          )}
           <Button
             buttonColor={appColors.mainCyan}
             textColor={appColors.white}
@@ -393,7 +376,11 @@ export const ItemForm = ({
             buttonColor={appColors.mainCyan}
             textColor={appColors.white}
             mode="contained"
-            onPress={() => setImageUrl("")}
+            onPress={() => {
+              setImageUrl("");
+              setOriginalImage("");
+              setImageModalVisible(false);
+            }}
           >
             {localization.Reset_Image[storedSettings.language]}
           </Button>
@@ -409,11 +396,23 @@ export const ItemForm = ({
         />
         <View className="flex items-center gap-y-2">
           <View className="flex flex-row mt-4">
-            <View className="w-1/3"></View>
+            <View className="w-1/3 justify-center items-center">
+              {processing ? (
+                <ActivityIndicator size="large" color="#247b70" accessibilityLabel={cutoutText.busy[lang]} />
+              ) : hasCutout && imageUrl ? (
+                <Pressable onPress={editCurrent} accessibilityRole="button"
+                  style={{backgroundColor: "#125d52", borderRadius: 12, padding: 10, alignItems: "center"}}>
+                  <Icon name="cut" size={16} color="white" />
+                  <Text style={{fontSize: 13, color: "white", textAlign: "center", marginTop: 4}}>
+                    {cutoutText.edit[lang]}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
             <View className="w-1/3 flex flex-row justify-center">
               <ImageViewer
                 imageUrl={imageUrl}
-                setImageModalVisible={setImageModalVisible}
+                setImageModalVisible={processing ? () => undefined : setImageModalVisible}
               />
             </View>
             <View className="w-1/3 flex flex-row justify-center items-center">

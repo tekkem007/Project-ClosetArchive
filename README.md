@@ -1,3 +1,5 @@
+**Offline cutout fork** | [Photo editor instructions and Android build notes](CUTOUTS.md)
+
 <a name="readme-top"></a>
 
 <!-- PROJECT SHIELDS -->

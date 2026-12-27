@@ -27,6 +27,7 @@ export type item = {
   collection?: string[];
   purchaseDate?: string;
   image: string;
+  originalImage?: string;
   automaticColor?: boolean;
   primaryColor?: string;
   secondaryColor?: string;
@@ -69,6 +70,7 @@ const itemsSlice = createSlice({
         id: nanoid(),
         name: action.payload.name,
         image: action.payload.image,
+        originalImage: action.payload.originalImage,
         type: action.payload.type,
         fit: action.payload.fit,
         sizeUnit: action.payload.sizeUnit,
@@ -96,6 +98,7 @@ const itemsSlice = createSlice({
       const itemIndex = action.payload.itemIndex;
       state.items[itemIndex].name = action.payload.name;
       state.items[itemIndex].image = action.payload.image;
+      state.items[itemIndex].originalImage = action.payload.originalImage;
       state.items[itemIndex].type = action.payload.type;
       state.items[itemIndex].fit = action.payload.fit;
       state.items[itemIndex].size = action.payload.size;

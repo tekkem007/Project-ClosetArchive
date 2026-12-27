@@ -1,3 +1,4 @@
+import { photoUri } from "../utils/cutout";
 import { View, Image, Text, Pressable } from "react-native";
 import { layoutFinder } from "../utils/data";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
@@ -43,9 +44,7 @@ export const SelectionItemBox = ({
   const storedCatTypes = useSelector(
     (state: RootState) => state.CategoryList.CategoryCustomTypes,
   );
-  const combinedCustomTypes = storedCatTypes
-    ? [].concat(...storedCatTypes.map(x => x?.customTypes))
-    : [];
+  const combinedCustomTypes = storedCatTypes?.flatMap(x => x?.customTypes ?? []) ?? [];
 
   return (
     <Pressable
@@ -54,7 +53,7 @@ export const SelectionItemBox = ({
       }}
       style={thumbnailGridStyles.tile}
     >
-      <Image
+      {(!image || selectedIdCollector.includes(id)) && <Image
         style={{ resizeMode: "contain" }}
         className="w-full h-full absolute z-20 rounded-lg"
         source={
@@ -62,7 +61,7 @@ export const SelectionItemBox = ({
             ? require("../assets/images/layoutSelection.png")
             : layoutFinder(type, combinedCustomTypes)
         }
-      />
+      />}
       <Text
         style={thumbnailGridStyles.label}
         numberOfLines={2}
@@ -72,7 +71,7 @@ export const SelectionItemBox = ({
       {image !== "" ? (
         <Image
           style={thumbnailGridStyles.photo}
-          source={{ uri: `data:image/*;base64,${image}` }}
+          source={{ uri: photoUri(image) }}
         />
       ) : (
         <View className="flex flex-row w-full h-full rounded-lg">

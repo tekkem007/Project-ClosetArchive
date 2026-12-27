@@ -17,6 +17,7 @@ class MainApplication : Application(), ReactApplication {
       if (mReactHost == null) {
         val packages = PackageList(this).packages.toMutableList()
         packages.add(SplashScreenReactPackage())
+        packages.add(com.myclosetx.cutout.CutoutPackage())
         mReactHost = DefaultReactHost.getDefaultReactHost(
           applicationContext,
           packages

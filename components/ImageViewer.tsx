@@ -1,3 +1,4 @@
+import { photoUri } from "../utils/cutout";
 import { Dispatch, SetStateAction, useState } from "react";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import addImage from "../assets/images/addImage.png";
@@ -26,7 +27,7 @@ export const ImageViewer = ({
           source={
             imageUrl == ""
               ? addImage
-              : { uri: `data:image/*;base64,${imageUrl}` }
+              : { uri: photoUri(imageUrl) }
           }
           className="w-full h-full rounded-md"
         />
@@ -41,7 +42,7 @@ export const ImageViewer = ({
           source={
             imageUrl == ""
               ? addImage
-              : { uri: `data:image/*;base64,${imageUrl}` }
+              : { uri: photoUri(imageUrl) }
           }
           className="w-20 h-20 rounded-md object-contain"
         />

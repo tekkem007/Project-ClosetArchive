@@ -1,0 +1,5 @@
+U²-Net small (u2netp), Xuebin Qin et al. https://github.com/xuebinqin/U-2-Net
+ONNX weights from https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+Apache License, Version 2.0 (NET-LICENSE).
+ONNX Runtime 1.22.0, Microsoft Corporation. MIT (ORT-LICENSE).
+ThirdPartyNotices.txt accompanies the runtime.
