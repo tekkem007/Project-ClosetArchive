@@ -202,6 +202,7 @@ const HomeFilterPanel = ({
               setCategoriesFilter([]);
               setTypeFilter([]);
               setSortValue("LA");
+              setColorFilter([]);
             }}
           >
             {localization.Reset[language]}

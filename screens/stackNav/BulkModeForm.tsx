@@ -23,7 +23,7 @@ import Icon from "react-native-vector-icons/FontAwesome5";
 import { handleNumberChange } from "../../utils/validators";
 import { addItem } from "../../redux/itemsSlice";
 import DropDownPicker, { ThemeNameType } from "react-native-dropdown-picker";
-import { CommonActions } from "@react-navigation/native";
+
 import { clothesList, localization } from "../../utils/localization";
 import { defaultCategories } from "./Category";
 import { launchImageLibrary, launchCamera } from "react-native-image-picker";
@@ -92,10 +92,13 @@ export const BulkModeForm = ({
     let skipped = 0;
     try {
       for (let i = 0; i < uris.length; i++) {
-        setProgress(cutoutText.busy[language] + " " + (i + 1) + "/" + uris.length);
+        setProgress(
+          cutoutText.busy[language] + " " + (i + 1) + "/" + uris.length,
+        );
         const source = await pickSource(uris[i]);
         const imgBase64 = autoRemove
-          ? (await cutout(source, "", false, language).catch(() => null)) || source
+          ? (await cutout(source, "", false, language).catch(() => null)) ||
+            source
           : source;
         if (autoRemove && imgBase64 === source) skipped++;
         dispatch(
@@ -119,9 +122,9 @@ export const BulkModeForm = ({
           }),
         );
       }
-      if (skipped) Alert.alert(cutoutText.fallback[language] + " (" + skipped + ")");
+      if (skipped)
+        Alert.alert(cutoutText.fallback[language] + " (" + skipped + ")");
       navigation.popToTop();
-      navigation.dispatch(CommonActions.goBack());
     } catch (error) {
       console.error("Bulk item creation error:", error);
       Alert.alert(
@@ -198,9 +201,16 @@ export const BulkModeForm = ({
       <BackButton pageTitle={localization.addMultiItems[language]} />
 
       <Modal visible={!!progress} transparent onRequestClose={() => undefined}>
-        <View style={{flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#10231ecc"}}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#10231ecc",
+          }}
+        >
           <ActivityIndicator color="white" size="large" />
-          <Text style={{color: "white", marginTop: 14}}>{progress}</Text>
+          <Text style={{ color: "white", marginTop: 14 }}>{progress}</Text>
         </View>
       </Modal>
       <ScrollView
@@ -295,7 +305,9 @@ export const BulkModeForm = ({
 
           {hasCutout && (
             <View style={styles.infoRow}>
-              <ThemeText customStyle={{flex: 1}}>{cutoutText.auto[language]}</ThemeText>
+              <ThemeText customStyle={{ flex: 1 }}>
+                {cutoutText.auto[language]}
+              </ThemeText>
               <Switch value={autoRemove} onValueChange={setAutoRemove} />
             </View>
           )}

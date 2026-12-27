@@ -6,7 +6,7 @@ export const ThemeText = ({
   classNameStyle,
   customStyle,
   darkColor = colors.white,
-  lightColor = colors.gray,
+  lightColor = "#272922",
   children,
 }: {
   children?: ReactNode;

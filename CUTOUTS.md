@@ -1,6 +1,6 @@
 # ClosetArchive for Android · Offline photo cutouts
 
-This branch adds a native editor to the larger-thumbnail fork of ClosetArchive v1.2.0. The current layout remains in place. No network request, new permission, account or model download is needed for cutouts.
+This branch adds a native editor to the larger-thumbnail fork of ClosetArchive v1.2.0. See [WARDROBE.md](WARDROBE.md) for the redesigned navigation and item pages. No network request, new permission, account or model download is needed for cutouts.
 
 ## Use
 
@@ -8,7 +8,7 @@ This branch adds a native editor to the larger-thumbnail fork of ClosetArchive v
 2. On the add or edit item form, tap the photo. Leave **Remove background** on, then select the camera or gallery. For a new single photo, review the automatic result. Turn the switch off to import the whole photo directly.
 3. Use **Erase** to remove leftover pixels and **Restore** to paint missing clothing back from the faint guide. Pinch to zoom up to 8×, drag two fingers to pan and use **Fit** to return to the full image. Adjust the brush with the slider. **Backdrop** cycles through checks, dark and light backgrounds for inspection. The guide and backdrops are never saved.
 4. **Undo** and **Redo** cover the last 20 edits in this session. **Auto cutout** resets to the model result. **Original** restores the complete imported image. **Apply** returns your choice to the form. **Cancel** discards this editor session. Tap **Save** in the form to persist the item.
-5. To fix a saved image, open the item and tap **Edit cutout** next to the photo. Existing unprocessed photos stay unchanged until edited and saved. Bulk mode processes one photo at a time and skips individual previews. Touch up each item afterward as needed.
+5. To fix a saved image, open the item and tap **Edit**, then **Edit cutout** below the photo. Existing unprocessed photos stay unchanged until edited and saved. Bulk mode processes one photo at a time and skips individual previews. Touch up each item afterward as needed.
 
 ## Photo handling
 
@@ -34,4 +34,4 @@ javac -cp "$JAR" -d build/check "$SRC/Segmenter.java" "$SRC/CutoutMask.java" too
 java -ea -cp "$JAR:build/check" com.myclosetx.cutout.Check android/app/src/main/assets/cutout/u2netp.onnx /path/to/photo.jpg
 ```
 
-The test writes numbered PNG previews in the working directory. The separate AndroidCheck harness exercises native Android bitmap decoding, inference and transparent WebP encoding and needs an Android runtime with the ONNX Android libraries. The original project still has unrelated TypeScript diagnostics in filters and screens.
+The test writes numbered PNG previews in the working directory. The separate AndroidCheck harness exercises native Android bitmap decoding, inference and transparent WebP encoding and needs an Android runtime with the ONNX Android libraries.

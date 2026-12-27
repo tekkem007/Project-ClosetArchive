@@ -1,19 +1,19 @@
 export const colors = {
-  mainCyan: '#77AEBB',
-  mainGreen: '#AEBB77',
-  mainPink: '#BB77AE',
-  darkblue: '#2b2e3d',
-  darkSurface: '#181818',
-  black: '#000000',
-  white: '#FFFFFF',
-  gray: '#808080',
-  yellow: '#F7C600',
-  red: '#D30047',
-  brightRed: '#FF4444',
-  error: '#C70039',
-  defaultCollectionColor: '#242424',
-  goldenrod: '#DAA520',
-  lightGray: '#C9C9C9',
+  mainCyan: "#09564C",
+  mainGreen: "#597A70",
+  mainPink: "#926247",
+  darkblue: "#151B19",
+  darkSurface: "#181818",
+  black: "#000000",
+  white: "#FFFFFF",
+  gray: "#625F5A",
+  yellow: "#F7C600",
+  red: "#D30047",
+  brightRed: "#FF4444",
+  error: "#C70039",
+  defaultCollectionColor: "#242424",
+  goldenrod: "#A16B28",
+  lightGray: "#C9C9C9",
 };
 
 export function categorizeColor(hexColor: string) {
@@ -102,4 +102,3 @@ export const getContrastColor = (hexColor: string) => {
   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
   return yiq >= 128 ? colors.black : colors.white;
 };
-

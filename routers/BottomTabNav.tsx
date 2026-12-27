@@ -1,168 +1,106 @@
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { AddNewCloths } from "../screens/bottomNav/AddNewCloths";
-import { HomeBottom } from "../screens/bottomNav/HomeBottom";
-import React from "react";
 import {
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-  useColorScheme,
-  type ImageSourcePropType,
-} from "react-native";
-import closetIcon from "../assets/images/closet.png";
-import closetUnselectedIcon from "../assets/images/closetUnselected.png";
-import addIcon from "../assets/images/add.png";
-import outfitLogIcon from "../assets/images/outfitLog.png";
-import outfitLogUnselectedIcon from "../assets/images/outfitUnselected.png";
-import { OutfitLog } from "../screens/bottomNav/OutfitLog";
-import { colors } from "../utils/colors";
-import { localization } from "../utils/localization";
+  createBottomTabNavigator,
+  BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
+import { View, Text, Pressable } from "react-native";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
+import { HomeBottom } from "../screens/bottomNav/HomeBottom";
+import { OutfitLog } from "../screens/bottomNav/OutfitLog";
+import { AddNewCloths } from "../screens/bottomNav/AddNewCloths";
+import { Laundry } from "../screens/bottomNav/Laundry";
+import { ClosetInfo } from "../screens/stackNav/ClosetInfo";
+import { useLang, usePalette } from "../components/Wardrobe";
+import { copy, due } from "../utils/wardrobe";
 const Tab = createBottomTabNavigator();
-
-const styles = StyleSheet.create({
-  iconLarge: {
-    height: 50,
-    width: 50,
-  },
-  iconSmall: {
-    height: 25,
-    width: 25,
-  },
-  tabBarStyle: {
-    marginHorizontal: 5,
-    height: 85,
-    backgroundColor: colors.mainCyan,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingBottom: 5,
-  },
-  customButtonPressable: {
-    top: -30,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  customButtonBase: {
-    width: 70,
-    height: 70,
-    backgroundColor: colors.mainCyan,
-    borderRadius: 50,
-    borderWidth: 5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  customButtonBorderDark: {
-    borderColor: colors.darkblue,
-  },
-  customButtonBorderLight: {
-    borderColor: colors.white,
-  },
-  tabIconStyle: {
-    marginTop: 10,
-  },
-  tabBarLabelStyle: {
-    fontSize: 14,
-    fontStyle: "italic",
-    paddingTop: 10,
-  },
-});
-
-const TabIcon = ({
-  source,
-  size,
-}: {
-  source: ImageSourcePropType;
-  size: "small" | "large";
-}) => {
-  return (
-    <Image
-      resizeMode="contain"
-      source={source}
-      style={size === "large" ? styles.iconLarge : styles.iconSmall}
-    />
+function Bar({ state, navigation }: BottomTabBarProps) {
+  const l = useLang(),
+    p = usePalette();
+  const reminder = useSelector((s: RootState) =>
+    s.itemsList.items.some(piece => due(piece, s.settings)),
   );
-};
-
-const closetTabIcon = ({ focused }: { focused: boolean }) => (
-  <TabIcon source={focused ? closetIcon : closetUnselectedIcon} size="large" />
-);
-
-const addTabIcon = () => <TabIcon source={addIcon} size="small" />;
-
-const outfitTabIcon = ({ focused }: { focused: boolean }) => (
-  <TabIcon
-    source={focused ? outfitLogIcon : outfitLogUnselectedIcon}
-    size="large"
-  />
-);
-
-const CustomTabButton = ({
-  children,
-  onPress,
-}: {
-  children: React.ReactNode;
-  onPress?: () => void;
-}) => {
-  const isDarkMode = useColorScheme() === "dark";
-  const borderStyle = isDarkMode
-    ? styles.customButtonBorderDark
-    : styles.customButtonBorderLight;
-
+  const tabs = [
+    ["hanger", copy.closet[l]],
+    ["layers-outline", copy.outfits[l]],
+    ["washing-machine", copy.laundry[l]],
+    ["chart-bar", copy.stats[l]],
+  ];
+  const buttons = state.routes.map((route, i) => {
+    const selected = i === state.index,
+      color = selected ? p.accent : p.ink;
+    const [icon, title] = tabs[i];
+    return (
+      <Pressable
+        key={route.key}
+        accessibilityRole="tab"
+        accessibilityState={{ selected }}
+        onPress={() => {
+          const event = navigation.emit({
+            type: "tabPress",
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!selected && !event.defaultPrevented)
+            navigation.navigate(route.name);
+        }}
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 3,
+        }}
+      >
+        <Icon size={25} name={icon} color={color} />
+        {i === 2 && reminder && (
+          <View
+            style={{
+              position: "absolute",
+              top: 8,
+              right: "22%",
+              backgroundColor: p.accent,
+              width: 8,
+              height: 8,
+              borderRadius: 5,
+            }}
+          />
+        )}
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontSize: 12, fontWeight: selected ? "700" : "400", color }}
+        >
+          {title}
+        </Text>
+      </Pressable>
+    );
+  });
   return (
-    <Pressable onPress={onPress} style={styles.customButtonPressable}>
-      <View style={[styles.customButtonBase, borderStyle]}>{children}</View>
-    </Pressable>
+    <View
+      style={{
+        backgroundColor: p.bg,
+        flexDirection: l === 1 ? "row-reverse" : "row",
+        height: 68,
+        borderTopWidth: 1,
+        borderColor: p.line,
+      }}
+    >
+      {buttons.slice(0, 2)}
+      <AddNewCloths go={route => navigation.navigate(route)} />
+      {buttons.slice(2)}
+    </View>
   );
-};
-
-const addTabBarButton = (props: any) => {
-  return <CustomTabButton {...props} />;
-};
-
+}
 export default function MyTabs() {
-  const storedSettings = useSelector((state: RootState) => state.settings);
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: styles.tabBarStyle,
-      }}
-      initialRouteName={localization.My_closet[storedSettings.language]}
+      tabBar={props => <Bar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
-      <Tab.Screen
-        name={localization.My_closet[storedSettings.language]}
-        component={HomeBottom}
-        options={{
-          tabBarActiveTintColor: colors.white,
-          tabBarLabelStyle: styles.tabBarLabelStyle,
-          tabBarIcon: closetTabIcon,
-          tabBarIconStyle: styles.tabIconStyle,
-        }}
-      />
-      <Tab.Screen
-        name="Add"
-        component={AddNewCloths}
-        options={{
-          tabBarLabelStyle: { display: "none" },
-          tabBarStyle: {
-            display: "none",
-          },
-          tabBarIcon: addTabIcon,
-          tabBarButton: addTabBarButton,
-        }}
-      />
-      <Tab.Screen
-        name={localization.Outfit_Log[storedSettings.language]}
-        component={OutfitLog}
-        options={{
-          tabBarActiveTintColor: colors.white,
-          tabBarLabelStyle: styles.tabBarLabelStyle,
-          tabBarIcon: outfitTabIcon,
-          tabBarIconStyle: styles.tabIconStyle,
-        }}
-      />
+      <Tab.Screen name="Closet" component={HomeBottom} />
+      <Tab.Screen name="Outfits" component={OutfitLog} />
+      <Tab.Screen name="Laundry" component={Laundry} />
+      <Tab.Screen name="Stats" component={ClosetInfo} />
     </Tab.Navigator>
   );
 }

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ThemeView } from "../../components/ThemeView";
 import { BackButton } from "../../components/BackButton";
 import { CustomInput } from "../../components/CustomInput";
@@ -7,9 +7,9 @@ import { DatePicker } from "../../components/DatePicker";
 import { useDispatch, useSelector } from "react-redux";
 import { addEventLog, addLog } from "../../redux/itemsSlice";
 import { nanoid } from "nanoid";
-import { CommonActions } from "@react-navigation/native";
+
 import { Button } from "react-native-paper";
-import { ThemeText } from "../../components/ThemeText";
+
 import { colors } from "../../utils/colors";
 import { localization } from "../../utils/localization";
 import { RootState } from "../../redux/store";
@@ -22,7 +22,9 @@ export const EventLogForm = ({
   route: any;
 }) => {
   const [eventName, setEventName] = useState("");
-  const [eventDate, setEventDate] = useState(new Date());
+  const [eventDate, setEventDate] = useState(() =>
+    route.params?.date ? new Date(route.params.date) : new Date(),
+  );
   const [additionalNotes, setAdditionalNotes] = useState("");
 
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
@@ -59,8 +61,7 @@ export const EventLogForm = ({
     selectedIDs.forEach((id: string) => {
       dispatch(addLog({ selectedId: id, logId: generatedId }));
     });
-    navigation.popToTop("Category");
-    navigation.dispatch(CommonActions.goBack());
+    navigation.popToTop();
   }
   return (
     <ThemeView>
@@ -68,7 +69,14 @@ export const EventLogForm = ({
         <BackButton
           pageTitle={localization.EventInfo[storedSettings.language]}
         />
-        <View className="flex items-center gap-y-3 mt-4">
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            alignItems: "center",
+            gap: 16,
+            paddingVertical: 18,
+          }}
+        >
           <CustomInput
             mode="outlined"
             outlineColor={colors.mainGreen}
@@ -123,7 +131,7 @@ export const EventLogForm = ({
             </View>
           )}
           <Button
-            // className="mb-5"
+            style={styles.customWidth}
             mode="contained"
             buttonColor={colors.mainCyan}
             textColor={colors.white}
@@ -131,11 +139,11 @@ export const EventLogForm = ({
           >
             {localization.Save[storedSettings.language]}
           </Button>
-        </View>
+        </ScrollView>
       </>
     </ThemeView>
   );
 };
 const styles = StyleSheet.create({
-  customWidth: { width: "80%" },
+  customWidth: { width: "90%" },
 });

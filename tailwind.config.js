@@ -10,10 +10,10 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        mainCyan: "#77AEBB",
-        mainGreen: "#AEBB77",
-        mainPink: "#BB77AE",
-        goldenrod: "#DAA520",
+        mainCyan: "#09564C",
+        mainGreen: "#597A70",
+        mainPink: "#926247",
+        goldenrod: "#A16B28",
       },
     },
   },

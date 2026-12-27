@@ -9,7 +9,7 @@ import { CustomInput } from "../../components/CustomInput";
 import ColorModal from "../../components/ColorModal";
 import { useDispatch, useSelector } from "react-redux";
 // import { RootState } from "../../redux/store";
-import { ThemeText } from "../../components/ThemeText";
+
 import { addCategory } from "../../redux/categoriesSlice";
 import { CommonActions } from "@react-navigation/native";
 import { colors as appColors } from "../../utils/colors";

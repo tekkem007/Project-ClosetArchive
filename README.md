@@ -1,4 +1,4 @@
-**Offline cutout fork** | [Photo editor instructions and Android build notes](CUTOUTS.md)
+**Wardrobe UI fork** | [Updated interface and test notes](WARDROBE.md) | [Photo editor instructions and Android build notes](CUTOUTS.md)
 
 <a name="readme-top"></a>
 

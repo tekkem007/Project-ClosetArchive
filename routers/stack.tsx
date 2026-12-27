@@ -1,3 +1,4 @@
+import { ItemDetail } from "../screens/stackNav/ItemDetail";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Home } from "../screens/stackNav/Home";
@@ -12,11 +13,16 @@ import { ClosetInfo } from "../screens/stackNav/ClosetInfo";
 import { ModeScreen } from "../screens/stackNav/ModeScreen";
 import { BulkModeForm } from "../screens/stackNav/BulkModeForm";
 import { EditCategory } from "../screens/stackNav/EditCategory";
+const Stack = createNativeStackNavigator();
 export default function Navigator() {
-  const Stack = createNativeStackNavigator();
   return (
     <NavigationContainer>
       <Stack.Navigator>
+        <Stack.Screen
+          name="ItemDetail"
+          component={ItemDetail}
+          options={{ headerShown: false }}
+        />
         <Stack.Screen
           name="StackNavHome"
           component={Home} //it has the bottomNav & notifications

@@ -1,13 +1,12 @@
 // import { useNavigation } from "@react-navigation/native";
 import {
-  Image,
+  ScrollView,
   ActivityIndicator,
   Alert,
   Switch as NativeSwitch,
   Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useColorScheme,
 } from "react-native";
@@ -35,7 +34,7 @@ import CustomModal from "../../components/CustomModal";
 import { getPalette } from "@somesoap/react-native-image-palette";
 import { ThemeView } from "../../components/ThemeView";
 import { ThemeText } from "../../components/ThemeText";
-import { CommonActions } from "@react-navigation/native";
+
 import { DatePicker } from "../../components/DatePicker";
 import { RandomNamesP1, fitList, sizeList, seasonList } from "../../utils/data";
 import { colors as appColors } from "./../../utils/colors";
@@ -47,9 +46,8 @@ import {
 } from "../../utils/collectionOrder";
 import { clothesList, localization } from "../../utils/localization";
 import { defaultCategories } from "./Category";
-import LaundryOptions from "../../assets/images/laundryOptions.png";
-import LaundryOptions2 from "../../assets/images/LaundryOptions2.png";
 import { LaundryOptionsModal } from "../../components/LaundryOptionsModal";
+import { Action, usePalette } from "../../components/Wardrobe";
 import { ImageViewer } from "../../components/ImageViewer";
 
 export function get_random<T>(list: T[]): T {
@@ -62,6 +60,7 @@ export const ItemForm = ({
   navigation: any;
   route: any;
 }) => {
+  const palette = usePalette();
   const { selectedCategory, editingIndex } = route.params;
 
   const collectionState = useSelector(
@@ -102,7 +101,9 @@ export const ItemForm = ({
   const [imageUrl, setImageUrl] = useState<string>(
     storedItems ? storedItems.image : "",
   );
-  const [originalImage, setOriginalImage] = useState(storedItems?.originalImage || "");
+  const [originalImage, setOriginalImage] = useState(
+    storedItems?.originalImage || "",
+  );
   const [processing, setProcessing] = useState(false);
   const [autoRemove, setAutoRemove] = useState(hasCutout);
   const lang = storedSettings.language ?? 0;
@@ -133,19 +134,19 @@ export const ItemForm = ({
   const [openLaundryOpt, setOpenLaundryOpt] = useState(false);
 
   const [maxLaundryNumber, setMaxLaundryNumber] = useState(
-    storedItems ? storedItems.maxLaundryNumber : 0,
+    storedItems ? storedItems?.maxLaundryNumber : 0,
   );
   const [overrideMaxLaundry, setOverrideMaxLaundry] = useState(
-    storedItems ? storedItems.overrideMaxLaundry : false,
+    storedItems ? storedItems?.overrideMaxLaundry : false,
   );
   const combiningTypesData =
-    (selectedCategory ?? storedItems.category) < defaultCategories.length
+    (selectedCategory ?? storedItems?.category) < defaultCategories.length
       ? [
           ...(clothesList[storedSettings.language]?.[
-            selectedCategory ?? storedItems.category
+            selectedCategory ?? storedItems?.category
           ] || []),
           ...(
-            storedCatTypes?.[selectedCategory ?? storedItems.category]
+            storedCatTypes?.[selectedCategory ?? storedItems?.category]
               ?.customTypes || []
           ).map(item => ({
             label: item.label,
@@ -153,7 +154,7 @@ export const ItemForm = ({
           })),
         ]
       : (
-          storedCatTypes?.[selectedCategory ?? storedItems.category]
+          storedCatTypes?.[selectedCategory ?? storedItems?.category]
             ?.customTypes || []
         ).map(item => ({
           label: item.label,
@@ -163,7 +164,7 @@ export const ItemForm = ({
     dispatch(deleteItem({ selectedId: storedItems.id }));
     dispatch(itemRefresher());
     dispatch(laundryRefresher());
-    navigation.popToTop("Category");
+    navigation.popToTop();
   }
   function resetLaundryCounterHandler() {
     dispatch(resetLaundryCounter({ selectedId: storedItems.id }));
@@ -242,10 +243,8 @@ export const ItemForm = ({
         }),
       );
     }
-    navigation.popToTop("Category");
-    if (!editingIndex) {
-      navigation.dispatch(CommonActions.goBack());
-    } else {
+    navigation.popToTop();
+    if (editingIndex) {
       dispatch(itemRefresher());
     }
   }
@@ -280,7 +279,10 @@ export const ItemForm = ({
   };
   async function editPhoto(source: string, previous: string, fresh: boolean) {
     try {
-      const result = fresh && !autoRemove ? source : await cutout(source, previous, true, lang);
+      const result =
+        fresh && !autoRemove
+          ? source
+          : await cutout(source, previous, true, lang);
       if (!result) return;
       setImageUrl(result);
       setOriginalImage(result === source ? "" : source);
@@ -298,7 +300,11 @@ export const ItemForm = ({
     if (processing || !imageUrl) return;
     setProcessing(true);
     try {
-      await editPhoto(originalImage || imageUrl, originalImage ? imageUrl : "", false);
+      await editPhoto(
+        originalImage || imageUrl,
+        originalImage ? imageUrl : "",
+        false,
+      );
     } finally {
       setProcessing(false);
     }
@@ -309,9 +315,10 @@ export const ItemForm = ({
     setImageModalVisible(false);
     setProcessing(true);
     try {
-      const response = mode === 0
-        ? await launchImageLibrary({mediaType: "photo", selectionLimit: 1})
-        : await launchCamera({mediaType: "photo"});
+      const response =
+        mode === 0
+          ? await launchImageLibrary({ mediaType: "photo", selectionLimit: 1 })
+          : await launchCamera({ mediaType: "photo" });
       if (response.didCancel) return;
       const uri = response.assets?.[0]?.uri;
       if (!uri) throw new Error("Photo unavailable");
@@ -351,8 +358,16 @@ export const ItemForm = ({
       >
         <View className="gap-y-3 mt-2">
           {hasCutout && (
-            <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
-              <ThemeText customStyle={{flex: 1}}>{cutoutText.auto[lang]}</ThemeText>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <ThemeText customStyle={{ flex: 1 }}>
+                {cutoutText.auto[lang]}
+              </ThemeText>
               <NativeSwitch value={autoRemove} onValueChange={setAutoRemove} />
             </View>
           )}
@@ -394,52 +409,57 @@ export const ItemForm = ({
               : localization.Adding_an_item[storedSettings.language]
           }
         />
-        <View className="flex items-center gap-y-2">
-          <View className="flex flex-row mt-4">
-            <View className="w-1/3 justify-center items-center">
-              {processing ? (
-                <ActivityIndicator size="large" color="#247b70" accessibilityLabel={cutoutText.busy[lang]} />
-              ) : hasCutout && imageUrl ? (
-                <Pressable onPress={editCurrent} accessibilityRole="button"
-                  style={{backgroundColor: "#125d52", borderRadius: 12, padding: 10, alignItems: "center"}}>
-                  <Icon name="cut" size={16} color="white" />
-                  <Text style={{fontSize: 13, color: "white", textAlign: "center", marginTop: 4}}>
-                    {cutoutText.edit[lang]}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <View className="w-1/3 flex flex-row justify-center">
-              <ImageViewer
-                imageUrl={imageUrl}
-                setImageModalVisible={processing ? () => undefined : setImageModalVisible}
+
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            alignItems: "center",
+            paddingBottom: 36,
+            gap: 12,
+          }}
+        >
+          <View style={[styles.customWidth, { gap: 12 }]}>
+            <ImageViewer
+              imageUrl={imageUrl}
+              setImageModalVisible={
+                processing ? () => undefined : setImageModalVisible
+              }
+            />
+            {processing ? (
+              <ActivityIndicator
+                size="large"
+                color={palette.accent}
+                accessibilityLabel={cutoutText.busy[lang]}
               />
-            </View>
-            <View className="w-1/3 flex flex-row justify-center items-center">
-              {editingIndex && (
-                <TouchableOpacity
-                  onPress={() => {
-                    setOpenLaundryOpt(true);
-                  }}
-                  className="flex flex-col items-center mr-5"
-                >
-                  {colorScheme == "DARK" ? (
-                    <Image
-                      source={LaundryOptions2}
-                      alt="Laundry Options Icon"
-                      style={{ width: 34, height: 42 }}
-                    />
-                  ) : (
-                    <Image
-                      source={LaundryOptions}
-                      alt="Laundry Options Icon2"
-                      style={{ width: 34, height: 42 }}
-                    />
-                  )}
-                  <ThemeText>{storedItems.laundryCounter}</ThemeText>
-                </TouchableOpacity>
-              )}
-            </View>
+            ) : (
+              hasCutout &&
+              !!imageUrl && (
+                <Action
+                  secondary
+                  label={cutoutText.edit[lang]}
+                  onPress={editCurrent}
+                />
+              )
+            )}
+            {editingIndex && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setOpenLaundryOpt(true)}
+                style={{
+                  paddingVertical: 10,
+                  flexDirection: "row",
+                  gap: 10,
+                  alignItems: "center",
+                }}
+              >
+                <Icon name="tshirt" size={18} color={palette.accent} />
+                <Text style={{ fontSize: 16, color: palette.ink, flex: 1 }}>
+                  {localization.Laundry_Options[lang]} ·{" "}
+                  {storedItems?.laundryCounter || 0}
+                </Text>
+                <Icon name="chevron-right" size={14} color={palette.dim} />
+              </Pressable>
+            )}
           </View>
           <CustomInput
             mode="outlined"
@@ -468,13 +488,13 @@ export const ItemForm = ({
           {combiningTypesData?.length > 0 && (
             <View style={[{ zIndex: 2 }, styles.customWidth]}>
               <DropDownPicker
+                listMode="MODAL"
                 open={openType}
                 value={type}
                 items={combiningTypesData}
                 setOpen={setOpenType}
                 setValue={setType}
                 mode="SIMPLE"
-                listMode="MODAL"
                 placeholder={localization.Type[storedSettings.language]}
                 style={{ borderColor: appColors.mainGreen }}
                 dropDownContainerStyle={{ borderColor: appColors.mainGreen }}
@@ -482,10 +502,11 @@ export const ItemForm = ({
               />
             </View>
           )}
-          {(selectedCategory ?? storedItems.category) < 2 && (
-            <View className="w-[80%] flex flex-row justify-between items-center z-[3]">
+          {(selectedCategory ?? storedItems?.category) < 2 && (
+            <View className="w-[90%] flex flex-row justify-between items-center z-[3]">
               <View style={{ width: "49%" }}>
                 <DropDownPicker
+                  listMode="MODAL"
                   open={openFit}
                   value={fit}
                   items={fitList}
@@ -502,6 +523,7 @@ export const ItemForm = ({
               </View>
               <View style={{ width: "49%" }}>
                 <DropDownPicker
+                  listMode="MODAL"
                   open={openSeason}
                   value={season}
                   items={seasonList[storedSettings.language]}
@@ -518,7 +540,7 @@ export const ItemForm = ({
               </View>
             </View>
           )}
-          <View className="w-[80%] flex flex-row justify-between items-center z-[2]">
+          <View className="w-[90%] flex flex-row justify-between items-center z-[2]">
             <CustomInput
               mode="outlined"
               outlineColor={appColors.mainGreen}
@@ -533,6 +555,7 @@ export const ItemForm = ({
             />
             <View style={{ width: "28%" }}>
               <DropDownPicker
+                listMode="MODAL"
                 open={openSizeUnit}
                 value={sizeUnit}
                 items={sizeList}
@@ -566,6 +589,7 @@ export const ItemForm = ({
           />
           <View style={[{ zIndex: 1 }, styles.customWidth]}>
             <DropDownPicker
+              listMode="MODAL"
               open={openCollection}
               value={collection}
               items={collectionOptions}
@@ -577,7 +601,6 @@ export const ItemForm = ({
               showBadgeDot={false}
               badgeTextStyle={{ color: appColors.black }}
               mode="BADGE"
-              listMode="SCROLLVIEW"
               placeholder={localization.Collection[storedSettings.language]}
               style={{ borderColor: appColors.mainGreen }}
               dropDownContainerStyle={{ borderColor: appColors.mainGreen }}
@@ -607,7 +630,7 @@ export const ItemForm = ({
           </View>
 
           {!isAutoOn && (
-            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-4/5 h-8 px-5">
+            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-[90%] h-11 px-5">
               <ThemeText>
                 {localization.Primary_color[storedSettings.language]}
               </ThemeText>
@@ -625,7 +648,7 @@ export const ItemForm = ({
             </View>
           )}
           {!isAutoOn && (
-            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-4/5 h-8 px-5">
+            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-[90%] h-11 px-5">
               <ThemeText>
                 {localization.Secondary_color[storedSettings.language]}
               </ThemeText>
@@ -643,7 +666,7 @@ export const ItemForm = ({
             </View>
           )}
           {!isAutoOn && (
-            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-4/5 h-8 px-5">
+            <View className="flex flex-row justify-between items-center border-[1px] border-mainGreen rounded-lg w-[90%] h-11 px-5">
               <ThemeText>
                 {localization.Tertiary_color[storedSettings.language]}
               </ThemeText>
@@ -672,7 +695,7 @@ export const ItemForm = ({
               })}
             </View>
           )}
-          <View className="flex flex-row justify-center gap-x-5">
+          <View style={[styles.customWidth, { gap: 10 }]}>
             <Button
               mode="contained"
               buttonColor={appColors.mainCyan}
@@ -684,22 +707,31 @@ export const ItemForm = ({
             {editingIndex && (
               <Button
                 mode="contained"
-                buttonColor="#ee4949"
-                textColor={appColors.white}
-                onPress={deleteItemHandler}
+                buttonColor="transparent"
+                textColor={colorScheme === "DARK" ? "#FFA594" : "#A43222"}
+                onPress={() =>
+                  Alert.alert(localization.Delete[lang], name, [
+                    { text: localization.No[lang], style: "cancel" },
+                    {
+                      text: localization.Delete[lang],
+                      style: "destructive",
+                      onPress: deleteItemHandler,
+                    },
+                  ])
+                }
               >
                 {localization.Delete[storedSettings.language]}
               </Button>
             )}
             {editingIndex &&
-              (storedItems.laundryCounter ?? 0) >=
-                (storedItems.overrideMaxLaundry ?? false
-                  ? storedItems.maxLaundryNumber
+              (storedItems?.laundryCounter ?? 0) >=
+                (storedItems?.overrideMaxLaundry ?? false
+                  ? storedItems?.maxLaundryNumber
                   : storedSettings.laundryNumber) &&
-              (storedItems.laundryable ?? true) && (
+              (storedItems?.laundryable ?? true) && (
                 <Button
                   mode="contained"
-                  buttonColor={"orange"}
+                  buttonColor={appColors.mainGreen}
                   textColor={appColors.white}
                   onPress={resetLaundryCounterHandler}
                 >
@@ -707,11 +739,11 @@ export const ItemForm = ({
                 </Button>
               )}
           </View>
-        </View>
+        </ScrollView>
       </ThemeView>
     </>
   );
 };
 const styles = StyleSheet.create({
-  customWidth: { width: "80%" },
+  customWidth: { width: "90%" },
 });

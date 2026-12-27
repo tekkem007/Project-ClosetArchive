@@ -1,94 +1,63 @@
-import { photoUri } from "../utils/cutout";
-import { View, Image, Text, Pressable } from "react-native";
-import { layoutFinder } from "../utils/data";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import { thumbnailGridStyles } from "./thumbnailGridStyles";
-import { useSelector } from "react-redux";
-import { RootState } from "../redux/store";
+import { View, Text, Pressable } from "react-native";
+import Icon from "react-native-vector-icons/Feather";
+import type { item } from "../redux/itemsSlice";
+import { Garment } from "./ItemBox";
+import { thumbnailGridStyles as grid } from "./thumbnailGridStyles";
+import { ui, usePalette } from "./Wardrobe";
 
-export const SelectionItemBox = ({
-  image,
-  primary,
-  secondary,
-  tertiary,
-  name,
-  type,
-  id,
-  setSelectedIdCollector,
-  selectedIdCollector,
+export function SelectionItemBox({
+  piece,
+  selected,
+  toggle,
 }: {
-  image: string;
-  name: string;
-  primary: string;
-  secondary: string;
-  tertiary: string;
-  type: string;
-  id: string;
-  setSelectedIdCollector: Dispatch<SetStateAction<string[]>>;
-  selectedIdCollector: string[];
-}) => {
-  const [isSelected, setIsSelected] = useState(
-    selectedIdCollector.includes(id),
-  );
-
-  useEffect(() => {
-    if (isSelected) {
-      setSelectedIdCollector(prevArray => [...prevArray, id]);
-    } else {
-      setSelectedIdCollector(prevArray =>
-        prevArray.filter(item => isSelected || item !== id),
-      );
-    }
-  }, [isSelected]);
-
-  const storedCatTypes = useSelector(
-    (state: RootState) => state.CategoryList.CategoryCustomTypes,
-  );
-  const combinedCustomTypes = storedCatTypes?.flatMap(x => x?.customTypes ?? []) ?? [];
-
+  piece: item;
+  selected: boolean;
+  toggle: () => void;
+}) {
+  const p = usePalette();
   return (
     <Pressable
-      onPress={() => {
-        setIsSelected(!isSelected);
-      }}
-      style={thumbnailGridStyles.tile}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      onPress={toggle}
+      style={{ marginBottom: 10 }}
     >
-      {(!image || selectedIdCollector.includes(id)) && <Image
-        style={{ resizeMode: "contain" }}
-        className="w-full h-full absolute z-20 rounded-lg"
-        source={
-          selectedIdCollector.includes(id)
-            ? require("../assets/images/layoutSelection.png")
-            : layoutFinder(type, combinedCustomTypes)
-        }
-      />}
-      <Text
-        style={thumbnailGridStyles.label}
-        numberOfLines={2}
+      <View
+        style={[
+          grid.tile,
+          {
+            borderRadius: 14,
+            backgroundColor: p.photo,
+            borderColor: p.accent,
+            borderWidth: selected ? 3 : 0,
+          },
+        ]}
       >
-        {name}
-      </Text>
-      {image !== "" ? (
-        <Image
-          style={thumbnailGridStyles.photo}
-          source={{ uri: photoUri(image) }}
-        />
-      ) : (
-        <View className="flex flex-row w-full h-full rounded-lg">
-          <View
-            className="w-1/3 h-full rounded-l-lg"
-            style={{ backgroundColor: primary }}
-          ></View>
-          <View
-            className="w-1/3 h-full"
-            style={{ backgroundColor: secondary }}
-          ></View>
-          <View
-            className="w-1/3 h-full rounded-r-lg"
-            style={{ backgroundColor: tertiary }}
-          ></View>
+        <Garment piece={piece} />
+        <View
+          style={{
+            position: "absolute",
+            right: 8,
+            top: 8,
+            borderRadius: 16,
+            width: 27,
+            height: 27,
+            borderWidth: 1,
+            borderColor: selected ? p.button : p.line,
+            backgroundColor: selected ? p.button : p.bg,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {selected && <Icon name="check" size={18} color="white" />}
         </View>
-      )}
+      </View>
+      <Text
+        style={[ui.label, { color: p.ink, marginTop: 6, paddingHorizontal: 4 }]}
+        numberOfLines={1}
+      >
+        {piece.name}
+      </Text>
     </Pressable>
   );
-};
+}

@@ -1,26 +1,26 @@
-import { Dimensions, Pressable, View, TouchableOpacity } from "react-native";
-import Carousel from "react-native-reanimated-carousel";
-import SpriteAnimation from "../../components/SpriteAnimator";
-import { interpolate } from "react-native-reanimated";
-import { useCallback, useState } from "react";
+import { ScrollView, View, Text, Pressable, Alert } from "react-native";
+import { useSelector, useDispatch } from "react-redux";
 import { useNavigation } from "@react-navigation/native";
-import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../../redux/store";
+import { delCategory } from "../../redux/categoriesSlice";
+import { ThemeView } from "../../components/ThemeView";
+import { BackButton } from "../../components/BackButton";
+import {
+  Tool,
+  ui,
+  Action,
+  usePalette,
+  useLang,
+} from "../../components/Wardrobe";
+import { copy } from "../../utils/wardrobe";
+import { localization } from "../../utils/localization";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import {
   accessoriesSprite,
-  newCategorySprite,
   shoesSprite,
   trousersSprite,
   tshirtSprite,
 } from "./images";
-import { ThemeView } from "../../components/ThemeView";
-import { ThemeText } from "../../components/ThemeText";
-import { BackButton } from "../../components/BackButton";
-import Icon from "react-native-vector-icons/MaterialIcons";
-import { delCategory } from "../../redux/categoriesSlice";
-import { localization } from "../../utils/localization";
-export type TAnimationStyle = (value: number) => any;
-
 export const defaultCategories = [
   {
     name: localization.Tops,
@@ -48,113 +48,97 @@ export const defaultCategories = [
   },
 ];
 export function Category() {
-  const { width, height } = Dimensions.get("window");
-  const navigation = useNavigation<any>();
-
-  const categoriesState = useSelector((state: RootState) => state.CategoryList);
-  const storedSettings = useSelector((state: RootState) => state.settings);
-  const animationStyle: TAnimationStyle = useCallback(
-    (value: number) => {
-      "worklet";
-
-      const zIndex = interpolate(value, [-1, 0, 1], [10, 20, 30]);
-      const rotateZ = `${interpolate(value, [-1, 0, 1], [-45, 0, 45])}deg`;
-      const translateX = interpolate(value, [-1, 0, 1], [-width, 0, width]);
-
-      return {
-        transform: [{ rotateZ }, { translateX }],
-        zIndex,
-      };
-    },
-    [width],
-  );
-  const dispatch = useDispatch();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const nav = useNavigation<any>(),
+    dispatch = useDispatch(),
+    l = useLang(),
+    p = usePalette();
+  const custom = useSelector((s: RootState) => s.CategoryList.Categories);
   return (
     <ThemeView>
-      <BackButton />
-      <Carousel
-        loop
-        windowSize={3} //number of elements that rendered
-        width={width}
-        height={height}
-        autoPlay={false}
-        data={[
-          ...defaultCategories,
-          ...categoriesState.Categories,
-          {
-            name: localization.Add_New_Category,
-            spriteSheet: newCategorySprite,
-            screen: "CategoryForm",
-            index: -1,
-          },
-        ]}
-        scrollAnimationDuration={1000}
-        customAnimation={animationStyle}
-        onProgressChange={(_, absoluteProgress) => {
-          const idx = Math.round(absoluteProgress);
-          setActiveIndex(idx);
-        }}
-        renderItem={({ item, index }) => (
-          <View className="flex-1 items-center relative">
-            <Pressable
-              onPress={() =>
-                item.index === -1
-                  ? navigation.navigate(item.screen, {
-                      selectedCategory: item.index,
-                    })
-                  : navigation.navigate("ModeScreen", {
-                      screenName: item.screen,
-                      selectedCategory: item.index,
-                    })
-              }
+      <BackButton pageTitle={copy.addItem[l]} />
+      <ScrollView contentContainerStyle={{ padding: 18 }}>
+        {[...defaultCategories, ...custom].map(cat => {
+          const label = cat.name[l] || cat.name[0];
+          return (
+            <View
+              key={cat.index}
+              style={[
+                ui.row,
+                { borderBottomWidth: 1, borderColor: p.line, minHeight: 82 },
+              ]}
             >
-              <ThemeText classNameStyle="text-3xl mt-20 uppercase mx-auto font-bold">
-                {item.index >= defaultCategories.length
-                  ? item.name[0]
-                  : item.name[storedSettings.language]}
-              </ThemeText>
-              <SpriteAnimation
-                spriteSheet={item.spriteSheet}
-                frameWidth={500}
-                frameHeight={500}
-                columns={8}
-                totalFrames={72}
-                fps={24}
-                style={{
-                  width: 500,
-                  height: 500,
-                }}
-                visible={index === activeIndex}
+              <Pressable
+                accessibilityRole="button"
+                style={[ui.row, { flex: 1, minHeight: 82, gap: 15 }]}
+                onPress={() =>
+                  nav.navigate("ModeScreen", {
+                    selectedCategory: cat.index,
+                    screenName: cat.screen,
+                  })
+                }
+              >
+                <View
+                  style={[
+                    ui.icon,
+                    { backgroundColor: p.soft, borderRadius: 14 },
+                  ]}
+                >
+                  <Icon
+                    name={
+                      [
+                        "tshirt-crew-outline",
+                        "hanger",
+                        "shoe-sneaker",
+                        "watch-variant",
+                      ][cat.index] || "tag-outline"
+                    }
+                    size={27}
+                    color={p.accent}
+                  />
+                </View>
+                <Text
+                  style={[ui.label, { color: p.ink, flex: 1, fontSize: 18 }]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+              {cat.index >= defaultCategories.length && (
+                <Tool
+                  icon="trash-2"
+                  label={localization.Delete[l]}
+                  onPress={() =>
+                    Alert.alert(localization.Delete[l], label, [
+                      { text: localization.No[l], style: "cancel" },
+                      {
+                        text: localization.Delete[l],
+                        style: "destructive",
+                        onPress: () =>
+                          dispatch(delCategory({ index: cat.index })),
+                      },
+                    ])
+                  }
+                />
+              )}
+              <Tool
+                icon="edit-2"
+                label={localization.Edit_Category[l]}
+                onPress={() =>
+                  nav.navigate("EditCategory", { categoryIndex: cat.index })
+                }
               />
-            </Pressable>
-            <View className="absolute top-0 flex flex-row gap-x-5">
-              {item.index >= defaultCategories.length && (
-                <TouchableOpacity
-                  className="bg-mainPink border-solid rounded-full p-2"
-                  onPress={() => {
-                    dispatch(delCategory({ index: item.index }));
-                  }}
-                >
-                  <Icon name="delete-forever" size={30} color="white" />
-                </TouchableOpacity>
-              )}
-              {item.index !== -1 && (
-                <TouchableOpacity
-                  className="bg-mainPink border-solid rounded-full p-2"
-                  onPress={() => {
-                    navigation.navigate("EditCategory", {
-                      categoryIndex: item.index,
-                    });
-                  }}
-                >
-                  <Icon name="edit" size={30} color="white" />
-                </TouchableOpacity>
-              )}
             </View>
-          </View>
-        )}
-      />
+          );
+        })}
+        <View style={{ marginTop: 24 }}>
+          <Action
+            secondary
+            label={localization.Add_New_Category[l]}
+            onPress={() =>
+              nav.navigate("CategoryForm", { selectedCategory: -1 })
+            }
+          />
+        </View>
+      </ScrollView>
     </ThemeView>
   );
 }

@@ -1,68 +1,48 @@
-import { Image, TouchableOpacity, View } from "react-native";
+import { View, Text, Pressable, ScrollView } from "react-native";
+import Icon from "react-native-vector-icons/Feather";
 import { ThemeView } from "../../components/ThemeView";
-import { ThemeText } from "../../components/ThemeText";
 import { BackButton } from "../../components/BackButton";
-import bulkBoxes from "../../assets/images/bulk.png";
-import singleBox from "../../assets/images/single.png";
+import { ui, useLang, usePalette } from "../../components/Wardrobe";
+import { copy } from "../../utils/wardrobe";
 import { localization } from "../../utils/localization";
-import { useSelector } from "react-redux";
-import { RootState } from "../../redux/store";
-import { colors } from "../../utils/colors";
-
-export const ModeScreen = ({
-  navigation,
-  route,
-}: {
-  navigation: any;
-  route: any;
-}) => {
+export function ModeScreen({ route, navigation }: any) {
   const { selectedCategory, screenName } = route.params;
-  const storedSettings = useSelector((state: RootState) => state.settings);
+  const l = useLang(),
+    p = usePalette();
   return (
     <ThemeView>
-      <BackButton />
-      <View style={{ flex: 1 }}>
-        <TouchableOpacity
-          className="w-full flex-1 flex flex-row items-center justify-center bg-mainGreen relative"
-          onPress={() =>
-            navigation.navigate(screenName, {
-              selectedCategory: selectedCategory,
-            })
-          }
-        >
-          <ThemeText
-            lightColor={colors.white}
-            customStyle={{ fontFamily: "TSMorabaat-Regular" }}
-            classNameStyle="text-[50px] z-10 text-bold"
+      <BackButton pageTitle={copy.addItem[l]} />
+      <ScrollView contentContainerStyle={{ padding: 18, gap: 16 }}>
+        {[
+          [screenName, "image", localization.addSingleItem[l]],
+          ["BulkModeForm", "copy", localization.addMultiItems[l]],
+        ].map(([screen, icon, label]) => (
+          <Pressable
+            key={screen}
+            accessibilityRole="button"
+            style={[
+              ui.row,
+              {
+                gap: 16,
+                minHeight: 100,
+                padding: 18,
+                borderWidth: 1,
+                borderColor: p.line,
+                borderRadius: 15,
+              },
+            ]}
+            onPress={() => navigation.navigate(screen, { selectedCategory })}
           >
-            {localization.addSingleItem[storedSettings.language]}
-          </ThemeText>
-          <Image
-            source={singleBox}
-            className="w-[80%] h-[70%] rounded-md object-cover z-0 self-center absolute"
-          />
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="w-full flex-1 flex flex-row items-center justify-center bg-mainCyan relative"
-          onPress={() =>
-            navigation.navigate("BulkModeForm", {
-              selectedCategory: selectedCategory,
-            })
-          }
-        >
-          <ThemeText
-            lightColor={colors.white}
-            customStyle={{ fontFamily: "TSMorabaat-Regular" }}
-            classNameStyle="text-[50px] z-10"
-          >
-            {localization.addMultiItems[storedSettings.language]}
-          </ThemeText>
-          <Image
-            source={bulkBoxes}
-            className="w-[80%] h-[90%] rounded-md object-cover z-0 self-center absolute"
-          />
-        </TouchableOpacity>
-      </View>
+            <View
+              style={[ui.icon, { borderRadius: 14, backgroundColor: p.soft }]}
+            >
+              <Icon name={icon} size={24} color={p.accent} />
+            </View>
+            <Text style={[ui.label, { color: p.ink, flex: 1 }]}>{label}</Text>
+            <Icon name="chevron-right" size={20} color={p.ink} />
+          </Pressable>
+        ))}
+      </ScrollView>
     </ThemeView>
   );
-};
+}

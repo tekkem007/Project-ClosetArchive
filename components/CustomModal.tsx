@@ -32,17 +32,17 @@ const CustomModal = ({
         style={{
           minHeight: minHeight,
           maxHeight: maxHeight,
-          backgroundColor: isDarkMode ? colors.gray : colors.white,
+          backgroundColor: isDarkMode ? colors.darkblue : "#FCF9F4",
         }}
       >
         {label && (
           <Dialog.Title
             style={{
-              color: isDarkMode ? colors.white : colors.gray,
+              color: isDarkMode ? colors.white : colors.black,
               textAlign: "center",
               fontSize: 20,
               fontWeight: "bold",
-              fontStyle: "italic",
+              fontFamily: "serif",
               paddingHorizontal: 10,
               marginHorizontal: 0,
             }}
@@ -53,7 +53,10 @@ const CustomModal = ({
         <Dialog.Content>{children}</Dialog.Content>
         {showClose && (
           <Dialog.Actions>
-            <Button textColor={colors.white} onPress={() => setVisible(false)}>
+            <Button
+              textColor={isDarkMode ? "#8DD9C5" : colors.mainCyan}
+              onPress={() => setVisible(false)}
+            >
               {localization.Close[storedSettings.language]}
             </Button>
           </Dialog.Actions>

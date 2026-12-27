@@ -1,198 +1,147 @@
-import React, { Dispatch, SetStateAction, useMemo, useState } from "react";
-import {
-  View,
-  TouchableOpacity,
-  useColorScheme,
-  StyleSheet,
-} from "react-native";
-import { Text } from "react-native-paper";
-import { useDispatch, useSelector } from "react-redux";
+import { View, Text, Pressable, Alert } from "react-native";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigation } from "@react-navigation/native";
 import { RootState } from "../redux/store";
-import { ItemBox } from "./ItemBox";
-import { thumbnailGridStyles } from "./thumbnailGridStyles";
-import dayjs from "dayjs";
-import { deleteEventLog, deleteLog } from "../redux/itemsSlice";
-import { colors } from "../utils/colors";
-import { ConfirmationDialog } from "./ConfirmationDialog";
+import { deleteEventLog, deleteLog, logsType } from "../redux/itemsSlice";
+import { copy, eventDay, when, locales } from "../utils/wardrobe";
+import { localization } from "../utils/localization";
+import { Garment } from "./ItemBox";
+import { Sheet, Tool, usePalette, ui, useLang } from "./Wardrobe";
 
-interface LogComponentProps {
-  eventName: string;
-  eventDate: Date;
-  eventId: string;
-  setRefresh: Dispatch<SetStateAction<boolean>>;
-  setModalVisible: Dispatch<SetStateAction<boolean>>;
-  setModalEventId: Dispatch<SetStateAction<string>>;
-}
-
-export const LogComponent = ({
-  eventName,
-  eventDate,
-  eventId,
-  setRefresh,
-  setModalVisible,
-  setModalEventId,
-}: LogComponentProps) => {
-  const dispatch = useDispatch();
-  const isDarkMode = useColorScheme() === "dark";
-  const itemsState = useSelector((state: RootState) => state.itemsList.items);
-  const [confirmVisible, setConfirmVisible] = useState(false);
-
-  const associatedItems = useMemo(() => {
-    return itemsState.filter(item => item.logIds?.some(id => id === eventId));
-  }, [itemsState, eventId]);
-
-  const handleDelete = () => {
-    dispatch(deleteLog({ selectedLogId: eventId }));
-    dispatch(deleteEventLog({ selectedLogId: eventId }));
-    setRefresh(prev => !prev);
-  };
-
-  const handlePress = () => {
-    setModalVisible(true);
-    setModalEventId(eventId);
-  };
-
+export function OutfitPhotos({
+  log,
+  close,
+}: {
+  log: logsType;
+  close?: () => void;
+}) {
+  const p = usePalette(),
+    nav = useNavigation<any>();
+  const items = useSelector((s: RootState) => s.itemsList.items);
+  const pieces = items.filter(x => x.logIds?.includes(log.eventId));
+  if (!pieces.length) return null;
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      activeOpacity={0.7}
-      style={[
-        styles.container,
-        { backgroundColor: isDarkMode ? "#1C1C1E" : colors.white },
-      ]}
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        backgroundColor: p.photo,
+        borderRadius: 16,
+        padding: 5,
+        justifyContent: "center",
+        overflow: "hidden",
+      }}
     >
-      <View style={styles.header}>
-        <View style={styles.eventInfo}>
-          <Text variant="titleMedium" style={styles.eventTitle}>
-            {eventName}
-          </Text>
-          <View style={styles.dateTimeRow}>
-            <Text variant="bodySmall" style={styles.dateText}>
-              {dayjs(eventDate).format("DD/MM/YYYY")}
-            </Text>
-            <View style={styles.separator} />
-            <Text variant="bodySmall" style={styles.timeText}>
-              {dayjs(eventDate).format("h:mm A")}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          onPress={() => setConfirmVisible(true)}
-          style={styles.deleteButton}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      {pieces.map(piece => (
+        <Pressable
+          key={piece.id}
+          accessibilityRole="button"
+          accessibilityLabel={piece.name}
+          style={({ pressed }) => ({
+            width: pieces.length === 1 ? "100%" : "50%",
+            aspectRatio: pieces.length === 1 ? 1.65 : 0.89,
+            padding: 5,
+            opacity: pressed ? 0.66 : 1,
+          })}
+          onPress={() => {
+            close?.();
+            nav.push("ItemDetail", { id: piece.id });
+          }}
         >
-          <Text style={styles.deleteIcon}>✕</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ConfirmationDialog
-        visible={confirmVisible}
-        setVisible={setConfirmVisible}
-        onConfirm={handleDelete}
-      />
-
-      <View
-        style={[
-          thumbnailGridStyles.grid,
-          styles.itemsGrid,
-          { borderColor: isDarkMode ? "#2C2C2E" : "#F2F2F7" },
-        ]}
-      >
-        {associatedItems.length > 0 ? (
-          associatedItems.map(item => (
-            <View key={`log-item-${item.id}`} style={thumbnailGridStyles.cell}>
-              <ItemBox
-                primary={item.primaryColor || colors.white}
-                secondary={item.secondaryColor || colors.white}
-                tertiary={item.tertiaryColor || colors.white}
-                image={item.image}
-                name={item.name}
-                type={item.type}
-                id={item.id}
-                logs={item.logIds || []}
-              />
-            </View>
-          ))
-        ) : (
-          <Text variant="bodySmall" style={styles.noItemsText}>
-            No items associated with this log.
-          </Text>
-        )}
-      </View>
-    </TouchableOpacity>
+          <Garment piece={piece} />
+        </Pressable>
+      ))}
+    </View>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-    marginVertical: 8,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    overflow: "hidden",
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  eventInfo: {
-    flex: 1,
-  },
-  eventTitle: {
-    color: colors.mainCyan,
-    fontWeight: "bold",
-    textTransform: "capitalize",
-    marginBottom: 2,
-  },
-  dateTimeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  dateText: {
-    color: colors.gray,
-  },
-  timeText: {
-    color: colors.gray,
-  },
-  separator: {
-    width: 1,
-    height: 10,
-    backgroundColor: colors.lightGray,
-    marginHorizontal: 8,
-  },
-  deleteButton: {
-    backgroundColor: colors.red,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  deleteIcon: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 18,
-  },
-  itemsGrid: {
-    backgroundColor: "rgba(124, 139, 161, 0.1)", // Subtle tint
-    padding: 10,
-    borderTopWidth: 1,
-    minHeight: 80,
-  },
-  noItemsText: {
-    width: "100%",
-    textAlign: "center",
-    marginTop: 20,
-    fontStyle: "italic",
-    color: colors.gray,
-  },
-});
+}
+export function LogComponent({
+  log,
+  onOpen,
+}: {
+  log: logsType;
+  onOpen: () => void;
+}) {
+  const p = usePalette(),
+    l = useLang();
+  return (
+    <View style={{ marginTop: 19, marginBottom: 4 }}>
+      <View style={[ui.row, { marginBottom: 10, paddingLeft: 4 }]}>
+        <Pressable
+          style={{ flex: 1 }}
+          onPress={onOpen}
+          accessibilityRole="button"
+        >
+          <Text style={{ fontSize: 14, color: p.dim }}>{when(log, l)}</Text>
+          <Text style={[ui.section, { fontSize: 26, color: p.ink }]}>
+            {log.eventName}
+          </Text>
+        </Pressable>
+        <Tool icon="more-horizontal" label={copy.details[l]} onPress={onOpen} />
+      </View>
+      <OutfitPhotos log={log} />
+    </View>
+  );
+}
+export function LogSheet({
+  log,
+  close,
+}: {
+  log?: logsType;
+  close: () => void;
+}) {
+  const p = usePalette(),
+    l = useLang(),
+    dispatch = useDispatch();
+  if (!log) return null;
+  function remove(id: string) {
+    Alert.alert(localization.Delete[l], localization.ConfirmDelete[l], [
+      { text: localization.No[l], style: "cancel" },
+      {
+        text: localization.Delete[l],
+        style: "destructive",
+        onPress: () => {
+          close();
+          dispatch(deleteLog({ selectedLogId: id }));
+          dispatch(deleteEventLog({ selectedLogId: id }));
+        },
+      },
+    ]);
+  }
+  return (
+    <Sheet open close={close} title={log.eventName}>
+      <Text style={{ color: p.dim, fontSize: 16, marginBottom: 16 }}>
+        {eventDay(log).locale(locales[l]).format("dddd, D MMM YYYY  ·  HH:mm")}
+      </Text>
+      <OutfitPhotos log={log} close={close} />
+      {!!log.additionalNotes && (
+        <Text
+          style={{
+            color: p.ink,
+            fontSize: 16,
+            lineHeight: 22,
+            marginVertical: 14,
+          }}
+        >
+          {log.additionalNotes}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => remove(log.eventId)}
+        style={{ paddingVertical: 18 }}
+      >
+        <Text
+          style={[
+            ui.label,
+            {
+              textAlign: "center",
+              color: p.bg === "#151B19" ? "#FFA594" : "#A43222",
+            },
+          ]}
+        >
+          {localization.Delete[l]}
+        </Text>
+      </Pressable>
+    </Sheet>
+  );
+}

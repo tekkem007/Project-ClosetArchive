@@ -1,4 +1,4 @@
-import { Pressable, Text, useColorScheme } from "react-native";
+import { Pressable, useColorScheme } from "react-native";
 import { ThemeText } from "./ThemeText";
 import dayjs from "dayjs";
 import { Dispatch, SetStateAction } from "react";
@@ -21,9 +21,10 @@ export const DatePicker = ({
   type?: "date" | "time" | "both";
 }) => {
   const isDark = useColorScheme() == "dark";
-  const safeDate = (date && (date as any).getTime)
-    ? (date as unknown as Date)
-    : new Date((date as unknown as any) || Date.now());
+  const safeDate =
+    date && (date as any).getTime
+      ? (date as unknown as Date)
+      : new Date((date as unknown as any) || Date.now());
   return (
     <>
       <Pressable

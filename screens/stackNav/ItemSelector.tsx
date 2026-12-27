@@ -1,6 +1,6 @@
 import { useSelector } from "react-redux";
 import { ThemeView } from "../../components/ThemeView";
-import { ScrollView, View, useColorScheme, StyleSheet } from "react-native";
+import { ScrollView, View } from "react-native";
 import React, { useState, useMemo } from "react";
 import { CollectionContainer } from "../../components/CollectionContainer";
 import {
@@ -11,28 +11,26 @@ import {
   getCollectionSortValue,
   getOrderedCollectionTags,
 } from "../../utils/collectionOrder";
-import { Button, Searchbar, Snackbar } from "react-native-paper";
+import { Action, Search, useLang, Empty } from "../../components/Wardrobe";
+import { copy } from "../../utils/wardrobe";
 import { RootState } from "../../redux/store";
 import { item } from "../../redux/itemsSlice";
 import { SelectionItemBox } from "../../components/SelectionItemBox";
 import { useNavigation } from "@react-navigation/native";
 import { BackButton } from "../../components/BackButton";
-import { colors } from "../../utils/colors";
+
 import { localization } from "../../utils/localization";
 import { thumbnailGridStyles } from "../../components/thumbnailGridStyles";
 
-export const ItemSelector = () => {
+export const ItemSelector = ({ route }: any) => {
   const itemsState = useSelector((state: RootState) => state.itemsList);
   const storedSettings = useSelector((state: RootState) => state.settings);
   const [search, setSearch] = useState("");
-  const isDarkMode = useColorScheme() === "dark";
-  const [selectedIdCollector, setSelectedIdCollector] = useState<string[]>([]);
+  const l = useLang();
+  const [selectedIdCollector, setSelectedIdCollector] = useState<string[]>(
+    route.params?.id ? [route.params.id] : [],
+  );
   const navigation = useNavigation<any>();
-  const [visible, setVisible] = useState(false);
-
-  const onToggleSnackBar = () => setVisible(!visible);
-  const onDismissSnackBar = () => setVisible(false);
-
   const groupedData = useMemo(() => {
     let collections: item[][] = [];
     let tags = getOrderedCollectionTags(
@@ -64,160 +62,84 @@ export const ItemSelector = () => {
     storedSettings.collectionSortValue,
   ]);
 
-  const isRTL = storedSettings.language === 1;
-
+  const grid = (pieces: item[]) => (
+    <View style={thumbnailGridStyles.grid}>
+      {pieces.map(piece => (
+        <View key={piece.id} style={thumbnailGridStyles.cell}>
+          <SelectionItemBox
+            piece={piece}
+            selected={selectedIdCollector.includes(piece.id)}
+            toggle={() =>
+              setSelectedIdCollector(ids =>
+                ids.includes(piece.id)
+                  ? ids.filter(id => id !== piece.id)
+                  : [...ids, piece.id],
+              )
+            }
+          />
+        </View>
+      ))}
+    </View>
+  );
   return (
     <ThemeView>
-      <BackButton
-        pageTitle={localization.SelectItems[storedSettings.language]}
-      />
-
-      <View style={styles.searchContainer}>
-        <Searchbar
-          theme={{
-            roundness: 0,
-            colors: {
-              onSurfaceVariant: isDarkMode ? colors.black : colors.white,
-              elevation: {
-                level3: isDarkMode ? colors.mainCyan : colors.gray,
-              },
-            },
-          }}
-          style={[
-            styles.searchBar,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
-          inputStyle={{
-            textAlign: isRTL ? "right" : "left",
-          }}
-          value={search}
-          selectionColor="#C0C0C0"
-          placeholder={
-            localization.SearchPlaceholder?.[storedSettings.language] ||
-            "Search"
-          }
-          onChangeText={text => setSearch(text)}
-          onClearIconPress={() => setSearch("")}
-        />
+      <BackButton pageTitle={localization.SelectItems[l]} />
+      <View style={{ marginHorizontal: 16, marginBottom: 10 }}>
+        <Search placeholder={copy.search[l]} value={search} set={setSearch} />
       </View>
-
-      <View style={styles.listContainer}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {groupedData.tags.map((collection, index) => {
-            const collectionItems = groupedData.collections[index];
-            if (!collectionItems || collectionItems.length === 0) return null;
-
-            return (
-              <CollectionContainer
-                key={`col-${collection.value}`}
-                color={collection.color ?? colors.white}
-                label={collection.label}
-              >
-                <View style={thumbnailGridStyles.grid}>
-                  {collectionItems.map(collectionItem => (
-                    <View key={collectionItem.id} style={thumbnailGridStyles.cell}>
-                      <SelectionItemBox
-                        primary={collectionItem.primaryColor || colors.white}
-                        secondary={
-                          collectionItem.secondaryColor || colors.white
-                        }
-                        tertiary={collectionItem.tertiaryColor || colors.white}
-                        image={collectionItem.image}
-                        name={collectionItem.name}
-                        type={collectionItem.type}
-                        id={collectionItem.id}
-                        setSelectedIdCollector={setSelectedIdCollector}
-                        selectedIdCollector={selectedIdCollector}
-                      />
-                    </View>
-                  ))}
-                </View>
-              </CollectionContainer>
-            );
-          })}
-
-          {groupedData.nonCollected.length > 0 && (
-            <View style={thumbnailGridStyles.grid}>
-              {groupedData.nonCollected.map(nonCollectedItem => (
-                <View key={nonCollectedItem.id} style={thumbnailGridStyles.cell}>
-                  <SelectionItemBox
-                    primary={nonCollectedItem.primaryColor || colors.white}
-                    secondary={nonCollectedItem.secondaryColor || colors.white}
-                    tertiary={nonCollectedItem.tertiaryColor || colors.white}
-                    image={nonCollectedItem.image}
-                    name={nonCollectedItem.name}
-                    type={nonCollectedItem.type}
-                    id={nonCollectedItem.id}
-                    setSelectedIdCollector={setSelectedIdCollector}
-                    selectedIdCollector={selectedIdCollector}
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-          <View style={styles.bottomSpacer} />
-        </ScrollView>
-      </View>
-
-      <View style={styles.footer}>
-        <Button
-          style={styles.nextButton}
-          mode="contained"
-          buttonColor={colors.mainCyan}
-          textColor={colors.white}
-          onPress={() => {
-            if (selectedIdCollector.length > 0) {
-              navigation.navigate("EventLogForm", {
-                selectedIDs: selectedIdCollector,
-              });
-            } else {
-              onToggleSnackBar();
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 8 }}
+      >
+        {groupedData.tags.map((tag, i) =>
+          groupedData.collections[i].length ? (
+            <CollectionContainer
+              key={tag.value}
+              label={tag.label}
+              color={tag.color}
+              forceOpen={
+                !!search ||
+                groupedData.collections[i].some(x => x.id === route.params?.id)
+              }
+            >
+              {grid(groupedData.collections[i])}
+            </CollectionContainer>
+          ) : null,
+        )}
+        {grid(groupedData.nonCollected)}
+        {!itemsState.items.length ? (
+          <Empty title={copy.empty[l]} icon="shopping-bag">
+            <Action
+              label={copy.addItem[l]}
+              onPress={() => navigation.navigate("Category")}
+            />
+          </Empty>
+        ) : (
+          !groupedData.nonCollected.length &&
+          !groupedData.collections.some(x => x.length) && (
+            <Empty title={copy.none[l]} icon="search" />
+          )
+        )}
+      </ScrollView>
+      {!!itemsState.items.length && (
+        <View style={{ padding: 16 }}>
+          <Action
+            secondary={!selectedIdCollector.length}
+            label={
+              selectedIdCollector.length
+                ? localization.Next[l] + "  ·  " + selectedIdCollector.length
+                : localization.SelectAtLeastOneItem[l]
             }
-          }}
-        >
-          {localization.Next[storedSettings.language]}
-        </Button>
-        <Snackbar visible={visible} onDismiss={onDismissSnackBar}>
-          {localization.SelectAtLeastOneItem[storedSettings.language]}
-        </Snackbar>
-      </View>
+            onPress={() => {
+              if (selectedIdCollector.length)
+                navigation.navigate("EventLogForm", {
+                  selectedIDs: selectedIdCollector,
+                  date: route.params?.date,
+                });
+            }}
+          />
+        </View>
+      )}
     </ThemeView>
   );
 };
-
-const styles = StyleSheet.create({
-  nextButton: {
-    width: 120,
-  },
-  searchContainer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-  },
-  searchBar: {
-    width: "100%",
-    height: 50,
-  },
-  listContainer: {
-    backgroundColor: "#C9C9C9",
-    marginTop: "1%",
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    flex: 1,
-    paddingBottom: 10,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  bottomSpacer: {
-    height: 80,
-  },
-  footer: {
-    position: "absolute",
-    bottom: "2%",
-    width: "100%",
-    alignItems: "center",
-  },
-});

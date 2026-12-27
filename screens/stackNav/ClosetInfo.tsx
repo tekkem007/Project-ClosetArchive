@@ -1,220 +1,156 @@
-import { BackButton } from "../../components/BackButton";
-import { ThemeText } from "../../components/ThemeText";
-import { ThemeView } from "../../components/ThemeView";
-import { View, StyleSheet, FlatList } from "react-native";
-import {
-  categoryInfo,
-  closetInfo,
-  localization,
-} from "../../utils/localization";
+import { View, Text, ScrollView } from "react-native";
 import { useSelector } from "react-redux";
+import { useNavigation } from "@react-navigation/native";
 import { RootState } from "../../redux/store";
-import Animated, { SlideInLeft } from "react-native-reanimated";
-import { Children, ReactNode, useMemo } from "react";
-import { colors } from "../../utils/colors";
-import { defaultCategories } from "./Category";
 import { ItemBox } from "../../components/ItemBox";
-import { thumbnailGridStyles } from "../../components/thumbnailGridStyles";
-import { item } from "../../redux/itemsSlice";
-import { Category } from "../../redux/categoriesSlice";
-const InfoCardWrapper = ({
-  title,
-  index,
-  children,
-}: {
-  title: string;
-  index: number;
-  children?: ReactNode;
-}) => {
-  if (Children.count(children) === 0) {
-    return null;
-  }
+import {
+  Heading,
+  Tool,
+  usePalette,
+  useLang,
+  ui,
+} from "../../components/Wardrobe";
+import { copy, ranked } from "../../utils/wardrobe";
+import { defaultCategories } from "./Category";
+import { localization } from "../../utils/localization";
+import { thumbnailGridStyles as grid } from "../../components/thumbnailGridStyles";
+export function ClosetInfo() {
+  const p = usePalette(),
+    l = useLang(),
+    nav = useNavigation<any>();
+  const { items, logs, collectionTags } = useSelector(
+    (s: RootState) => s.itemsList,
+  );
+  const custom = useSelector((s: RootState) => s.CategoryList.Categories);
   return (
-    <Animated.View
-      style={[styles.cardWrapper]}
-      entering={SlideInLeft.delay(index * 200)}
-    >
-      <ThemeText>{title}</ThemeText>
-
-      <View style={thumbnailGridStyles.grid}>{children}</View>
-    </Animated.View>
-  );
-};
-const InfoCardNumber = ({
-  title,
-  value,
-  index,
-}: {
-  title: string;
-  value: number;
-  index: number;
-}) => {
-  return (
-    <Animated.View
-      style={[styles.cardNumber]}
-      entering={SlideInLeft.delay(index * 200)}
-    >
-      <ThemeText classNameStyle="text-bold">{title}</ThemeText>
-      <ThemeText classNameStyle="text-[40px]">{String(value)}</ThemeText>
-    </Animated.View>
-  );
-};
-const InfoCardCategories = ({
-  items,
-  Categories,
-  language,
-}: {
-  items: item[];
-  Categories: Category[];
-  language: number;
-}) => {
-  const counts = Categories.map(
-    cat => items.filter(it => cat.index == it.category).length,
-  );
-
-  return (
-    <View>
-      {Categories.map((category, index) => (
-        <Animated.View
-          entering={SlideInLeft.delay(index * 300)}
-          key={"Card" + index}
-          style={[styles.cardNumber]}
-        >
-          <ThemeText>
-            {category.name[language] + " " + categoryInfo[language]}
-          </ThemeText>
-          <View style={styles.countRow}>
-            <ThemeText classNameStyle="text-[40px]">
-              {String(counts[index] || 0)}
-            </ThemeText>
-            <ThemeText classNameStyle="text-[10px]">
-              {" item" + ((counts[index] || 0) > 1 ? "s" : "")}
-            </ThemeText>
-          </View>
-        </Animated.View>
-      ))}
-    </View>
-  );
-};
-
-export const ClosetInfo = ({}) => {
-  const storedSettings = useSelector((state: RootState) => state.settings);
-  const storedItems = useSelector((state: RootState) => state.itemsList.items);
-  const storedEvents = useSelector((state: RootState) => state.itemsList.logs);
-  const storedCollections = useSelector(
-    (state: RootState) => state.itemsList.collectionTags,
-  );
-  const storedCategories = [
-    ...defaultCategories,
-    ...useSelector((state: RootState) => state.CategoryList.Categories),
-  ];
-
-  const data = useMemo(() => {
-    const sortedItems = [...storedItems].sort(
-      (a, b) => (b.logIds?.length || 0) - (a.logIds?.length || 0),
-    );
-    const currentDate = new Date();
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(currentDate.getMonth() - 1);
-
-    const filteredEventsLastMonth = storedEvents.filter(x => {
-      const eventDate = new Date(JSON.parse(x.eventDate));
-      return eventDate >= oneMonthAgo && eventDate <= currentDate;
-    });
-
-    const top5LastMonth = sortedItems
-      .filter(x => {
-        return x.logIds?.some(logId =>
-          filteredEventsLastMonth.some(event => event.eventId === logId),
-        );
-      })
-      .slice(0, 5);
-    const top5 = sortedItems
-      .filter(x => x.logIds && x.logIds.length > 0)
-      .slice(0, 5);
-    let info = [
-      storedItems.length,
-      storedEvents.length,
-      storedCollections.length,
-      top5LastMonth,
-      top5,
-    ];
-
-    return info;
-  }, [storedItems, storedEvents, storedCollections]);
-
-  return (
-    <ThemeView>
-      <BackButton
-        pageTitle={localization.ClosetInfo[storedSettings.language]}
-      />
-      <FlatList
-        ListFooterComponent={
-          <InfoCardCategories
-            Categories={storedCategories}
-            items={storedItems}
-            language={storedSettings.language}
-          />
-        }
+    <View style={{ flex: 1, backgroundColor: p.bg, paddingHorizontal: 13 }}>
+      <Heading title={copy.stats[l]}>
+        <Tool
+          icon="settings"
+          label={localization.Settings[l]}
+          onPress={() => nav.navigate("Settings")}
+        />
+      </Heading>
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        data={closetInfo[storedSettings.language]}
-        renderItem={({ item, index }) =>
-          index > 2 ? (
-            <InfoCardWrapper
-              index={index}
-              key={"infoCard" + index}
-              title={item}
+        contentContainerStyle={{ paddingBottom: 26 }}
+      >
+        <View
+          style={[
+            ui.row,
+            {
+              backgroundColor: p.soft,
+              borderRadius: 16,
+              paddingVertical: 20,
+              marginHorizontal: 4,
+            },
+          ]}
+        >
+          {[
+            [items.length, copy.items[l]],
+            [logs.length, copy.outfits[l]],
+            [collectionTags.length, localization.Collections[l]],
+          ].map(([count, label], i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                borderLeftWidth: i ? 1 : 0,
+                borderColor: p.line,
+              }}
             >
-              {data[index].map((item: item) => {
-                return (
-                  <View key={item.id} style={thumbnailGridStyles.cell}>
+              <Text style={[ui.title, { fontSize: 30, color: p.accent }]}>
+                {count}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ fontSize: 14, color: p.ink }}
+              >
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Text
+          style={[ui.section, { color: p.ink, marginTop: 24, marginLeft: 6 }]}
+        >
+          {copy.categories[l]}
+        </Text>
+        {[...defaultCategories, ...custom].map(cat => {
+          const count = items.filter(x => x.category === cat.index).length;
+          return (
+            <View
+              key={cat.index}
+              style={[ui.row, { gap: 14, minHeight: 48, paddingHorizontal: 7 }]}
+            >
+              <Text
+                numberOfLines={1}
+                style={{ flex: 1, color: p.ink, fontSize: 16 }}
+              >
+                {cat.name[l] || cat.name[0]}
+              </Text>
+              <View
+                style={{
+                  flex: 1.4,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: p.photo,
+                }}
+              >
+                <View
+                  style={{
+                    height: 7,
+                    borderRadius: 4,
+                    width: ((count / (items.length || 1)) * 100 +
+                      "%") as `${number}%`,
+                    backgroundColor: p.accent,
+                  }}
+                />
+              </View>
+              <Text
+                style={[
+                  ui.label,
+                  { color: p.ink, minWidth: 30, textAlign: "right" },
+                ]}
+              >
+                {count}
+              </Text>
+            </View>
+          );
+        })}
+        {[true, false].map(month => {
+          const rows = ranked(items, logs, month);
+          return rows.length ? (
+            <View key={String(month)}>
+              <Text
+                style={[
+                  ui.section,
+                  {
+                    color: p.ink,
+                    marginLeft: 7,
+                    marginTop: 22,
+                    marginBottom: 12,
+                  },
+                ]}
+              >
+                {month ? copy.month[l] : copy.top[l]}
+              </Text>
+              <View style={grid.grid}>
+                {rows.map(({ piece, count }) => (
+                  <View key={piece.id} style={grid.cell}>
                     <ItemBox
-                      primary={item.primaryColor || "#fff"}
-                      secondary={item.secondaryColor || "#fff"}
-                      tertiary={item.tertiaryColor || "#fff"}
-                      image={item.image}
-                      name={item.name}
-                      type={item.type}
-                      id={item.id}
-                      logs={item.logIds || []}
+                      piece={piece}
+                      subtitle={copy.worn[l] + " · " + count}
                     />
                   </View>
-                );
-              })}
-            </InfoCardWrapper>
-          ) : (
-            <InfoCardNumber
-              index={index}
-              key={"infoCardNum" + index}
-              title={item}
-              value={data[index] as number}
-            />
-          )
-        }
-      />
-    </ThemeView>
+                ))}
+              </View>
+            </View>
+          ) : null;
+        })}
+      </ScrollView>
+    </View>
   );
-};
-
-const styles = StyleSheet.create({
-  cardWrapper: {
-    flexDirection: "column",
-    alignItems: "center",
-    backgroundColor: colors.mainGreen,
-    borderColor: colors.white,
-    borderWidth: 1,
-    padding: 8,
-  },
-  cardNumber: {
-    flexDirection: "column",
-    backgroundColor: colors.mainCyan,
-    alignItems: "center",
-    borderColor: colors.white,
-    borderWidth: 1,
-    padding: 8,
-  },
-  countRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-});
+}

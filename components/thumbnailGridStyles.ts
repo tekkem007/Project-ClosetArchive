@@ -27,7 +27,6 @@ export const thumbnailGridStyles = StyleSheet.create({
     width: "100%",
     height: "100%",
     resizeMode: "contain",
-    backgroundColor: "rgba(124, 139, 161, 0.16)",
   },
   label: {
     position: "absolute",

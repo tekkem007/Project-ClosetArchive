@@ -1,13 +1,13 @@
-import { ComponentProps, ReactElement } from "react";
+import { ComponentProps, ReactNode } from "react";
 import { useColorScheme, View } from "react-native";
-import { colors } from "../utils/colors";
+import { night, paper } from "./Wardrobe";
 
 export const ThemeView = ({
   classNameStyle,
   customStyle,
   children,
 }: {
-  children: ReactElement[];
+  children: ReactNode;
   classNameStyle?: ComponentProps<"div">["className"];
   customStyle?: {};
 }) => {
@@ -18,7 +18,7 @@ export const ThemeView = ({
       style={[
         {
           flex: 1,
-          backgroundColor: isDarkMode ? colors.darkblue : colors.white,
+          backgroundColor: isDarkMode ? night.bg : paper.bg,
         },
         customStyle,
       ]}

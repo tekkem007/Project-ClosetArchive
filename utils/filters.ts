@@ -58,7 +58,7 @@ export function LogFilter(
   array: logsType[],
   search: string,
 ) {
-  let newArray = array.filter((x) =>
+  let newArray = array.filter(x =>
     x.eventName.toLowerCase().includes(search.toLowerCase()),
   );
   switch (sortValue) {
@@ -93,95 +93,40 @@ export function HomeFilter(
   filters: SortValuesType,
   array: item[] | item[][],
   is2D: boolean,
-) {
-  if (is2D) {
-    let newArray: item[][] = array;
-    for (let i in array) {
-      switch (filters.sortValue) {
-        case "LA":
-          newArray = array;
-          break;
-        case "NA":
-          nameAsc(newArray[i], "name");
-          break;
-        case "ND":
-          nameDesc(newArray[i], "name");
-          break;
-        case "PDA":
-          asc(newArray[i], "purchaseDate");
-          break;
-        case "PDD":
-          desc(newArray[i], "purchaseDate");
-          break;
-      }
-
-      if (filters.categories.length > 0) {
-        newArray[i] = newArray[i].filter((item) =>
-          filters.categories.includes(item.category),
-        );
-      }
-
-      if (filters.types.length > 0) {
-        newArray[i] = newArray[i].filter((item) =>
-          filters.types.includes(item.type),
-        );
-      }
-      if (filters.season != "") {
-        newArray[i] = newArray[i].filter(
-          (item) => filters.season == item.season,
-        );
-      }
-      if (filters.colors.length > 0) {
-        newArray[i] = newArray[i].filter(
-          (item) =>
-            filters.colors.includes(categorizeColor(item.primaryColor)) ||
-            filters.colors.includes(categorizeColor(item.secondaryColor)) ||
-            filters.colors.includes(categorizeColor(item.tertiaryColor)),
-        );
-      }
-    }
-    return newArray;
-  } else {
-    let newArray: item[] = array;
-    switch (filters.sortValue) {
-      case "LA":
-        break;
-      case "NA":
-        nameAsc(newArray, "name");
-        break;
-      case "ND":
-        nameDesc(newArray, "name");
-        break;
-      case "PDA":
-        asc(newArray, "purchaseDate");
-        break;
-      case "PDD":
-        desc(newArray, "purchaseDate");
-        break;
-    }
-
-    if (filters.categories.length > 0) {
-      newArray = newArray.filter((item) =>
-        filters.categories.includes(item.category),
-      );
-    }
-
-    if (filters.types.length > 0) {
-      newArray = newArray.filter((item) => filters.types.includes(item.type));
-    }
-    if (filters.season != "") {
-      newArray = newArray.filter((item) => filters.season == item.season);
-    }
-    if (filters.colors.length > 0) {
-      newArray = newArray.filter(
-        (item) =>
-          filters.colors.includes(categorizeColor(item.primaryColor)) ||
-          filters.colors.includes(categorizeColor(item.secondaryColor)) ||
-          filters.colors.includes(categorizeColor(item.tertiaryColor)),
-      );
-    }
-    return newArray;
+): item[] | item[][] {
+  if (is2D)
+    return (array as item[][]).map(
+      group => HomeFilter(filters, group, false) as item[],
+    );
+  const matches = (array as item[]).filter(
+    piece =>
+      (!filters.categories.length ||
+        filters.categories.includes(piece.category)) &&
+      (!filters.types.length || filters.types.includes(piece.type)) &&
+      (!filters.season || filters.season === piece.season) &&
+      (!filters.colors.length ||
+        [piece.primaryColor, piece.secondaryColor, piece.tertiaryColor].some(
+          color => !!color && filters.colors.includes(categorizeColor(color)),
+        )),
+  );
+  switch (filters.sortValue) {
+    case "NA":
+      nameAsc(matches, "name");
+      break;
+    case "ND":
+      nameDesc(matches, "name");
+      break;
+    case "PDA":
+      asc(matches, "purchaseDate");
+      break;
+    case "PDD":
+      desc(matches, "purchaseDate");
+      break;
+    case "LA":
+      matches.reverse();
+      break;
   }
+  return matches;
 }
 
 export function filterCollectionsBySearch(array: item[][], search: string) {
