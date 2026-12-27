@@ -36,6 +36,7 @@ import useWidthScreen from "../../hooks/useWidthScreen";
 import { ThemeNameType } from "react-native-dropdown-picker";
 import { CollectionContainer } from "../../components/CollectionContainer";
 import { localization } from "../../utils/localization";
+import { thumbnailGridStyles } from "../../components/thumbnailGridStyles";
 
 export function HomeBottom() {
   //this is the main page
@@ -241,11 +242,11 @@ export function HomeBottom() {
                 }
                 LaundryReminder={true}
               >
-                <View style={styles.gridContainer}>
+                <View style={thumbnailGridStyles.grid}>
                   {laundryItems.map((lItem, lIndex) => (
                     <View
                       key={`laundry-${lItem.id}-${lIndex}`}
-                      style={styles.gridItem}
+                      style={thumbnailGridStyles.cell}
                     >
                       <ItemBox
                         primary={lItem.primaryColor || colors.white}
@@ -273,11 +274,11 @@ export function HomeBottom() {
                 color={collection.color ?? colors.white}
                 label={collection.label}
               >
-                <View style={styles.gridContainer}>
+                <View style={thumbnailGridStyles.grid}>
                   {collectionItems.map(collectionItem => (
                     <View
                       key={`colItem-${collectionItem.id}`}
-                      style={styles.gridItem}
+                      style={thumbnailGridStyles.cell}
                     >
                       <ItemBox
                         primary={collectionItem.primaryColor || colors.white}
@@ -299,11 +300,11 @@ export function HomeBottom() {
           })}
 
           {filteredData.nonCollectnized.length > 0 && (
-            <View style={styles.gridContainer}>
+            <View style={thumbnailGridStyles.grid}>
               {filteredData.nonCollectnized.map((nonItem, idx) => (
                 <View
                   key={`nonItem-${nonItem.id || idx}`}
-                  style={styles.gridItem}
+                  style={thumbnailGridStyles.cell}
                 >
                   <ItemBox
                     primary={nonItem.primaryColor || colors.white}
@@ -351,17 +352,6 @@ const styles = StyleSheet.create({
   },
 
   // Item Grids
-  gridContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 8,
-    justifyContent: "flex-start",
-  },
-  gridItem: {
-    width: "25%",
-    alignItems: "center",
-    paddingVertical: 5,
-  },
 
   // Spacing & Utilities
   bottomSpacerSmall: {

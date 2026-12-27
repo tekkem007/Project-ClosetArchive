@@ -9,6 +9,7 @@ import { Text } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { ItemBox } from "./ItemBox";
+import { thumbnailGridStyles } from "./thumbnailGridStyles";
 import dayjs from "dayjs";
 import { deleteEventLog, deleteLog } from "../redux/itemsSlice";
 import { colors } from "../utils/colors";
@@ -93,13 +94,14 @@ export const LogComponent = ({
 
       <View
         style={[
+          thumbnailGridStyles.grid,
           styles.itemsGrid,
           { borderColor: isDarkMode ? "#2C2C2E" : "#F2F2F7" },
         ]}
       >
         {associatedItems.length > 0 ? (
           associatedItems.map(item => (
-            <View key={`log-item-${item.id}`} style={styles.itemWrapper}>
+            <View key={`log-item-${item.id}`} style={thumbnailGridStyles.cell}>
               <ItemBox
                 primary={item.primaryColor || colors.white}
                 secondary={item.secondaryColor || colors.white}
@@ -109,7 +111,6 @@ export const LogComponent = ({
                 type={item.type}
                 id={item.id}
                 logs={item.logIds || []}
-                addSpace={true}
               />
             </View>
           ))
@@ -182,18 +183,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   itemsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     backgroundColor: "rgba(124, 139, 161, 0.1)", // Subtle tint
     padding: 10,
-    justifyContent: "flex-start",
     borderTopWidth: 1,
     minHeight: 80,
-  },
-  itemWrapper: {
-    width: "25%",
-    alignItems: "center",
-    paddingVertical: 4,
   },
   noItemsText: {
     width: "100%",

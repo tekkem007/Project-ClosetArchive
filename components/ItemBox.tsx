@@ -12,11 +12,11 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useNavigation } from "@react-navigation/native";
-import { colors } from "../utils/colors";
 import { layoutFinder } from "../utils/data";
 import useHeatmap from "../hooks/useHeatmap";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
+import { thumbnailGridStyles } from "./thumbnailGridStyles";
 
 export const ItemBox = ({
   image,
@@ -27,7 +27,6 @@ export const ItemBox = ({
   type,
   id,
   logs,
-  addSpace,
 }: {
   image: string;
   name: string;
@@ -37,9 +36,7 @@ export const ItemBox = ({
   type: string;
   id: string;
   logs: string[];
-  addSpace?: boolean;
 }) => {
-  const BOX_SIZE = 64;
   const scaleDownAnimation = useSharedValue(1);
   const navigation = useNavigation<any>();
   function navToEdit() {
@@ -77,18 +74,9 @@ export const ItemBox = ({
     : [];
   return (
     <TouchableWithoutFeedback onPress={handleTap}>
-      <Animated.View style={animatedStyle}>
+      <Animated.View style={[styles.wrapper, animatedStyle]}>
         <GestureDetector gesture={scaleHandler}>
-          <View
-            style={[
-              styles.container,
-              {
-                width: BOX_SIZE,
-                height: BOX_SIZE,
-                marginHorizontal: addSpace ? 4 : 0,
-              },
-            ]}
-          >
+          <View style={thumbnailGridStyles.tile}>
             <Image
               source={layoutFinder(type, combinedCustomTypes)}
               style={[
@@ -102,10 +90,8 @@ export const ItemBox = ({
               ]}
             />
             <Text
-              style={[
-                styles.nameText,
-                { textShadowColor: colors.black, textShadowRadius: 15 },
-              ]}
+              style={thumbnailGridStyles.label}
+              numberOfLines={2}
             >
               {name}
             </Text>
@@ -113,15 +99,10 @@ export const ItemBox = ({
             {image !== "" ? (
               <Image
                 source={{ uri: `data:image/*;base64,${image}` }}
-                style={styles.fullImage}
+                style={thumbnailGridStyles.photo}
               />
             ) : (
-              <View
-                style={[
-                  styles.colorStripContainer,
-                  { width: BOX_SIZE, height: BOX_SIZE },
-                ]}
-              >
+              <View style={styles.colorStripContainer}>
                 <View
                   style={[
                     styles.colorStrip,
@@ -149,12 +130,8 @@ export const ItemBox = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 4,
-    borderRadius: 8,
-    position: "relative",
-    overflow: "hidden",
-    backgroundColor: "transparent",
+  wrapper: {
+    width: "100%",
   },
   overlaySprite: {
     position: "absolute",
@@ -164,23 +141,9 @@ const styles = StyleSheet.create({
     height: "100%",
     resizeMode: "contain",
   },
-  nameText: {
-    position: "absolute",
-    zIndex: 10,
-    textAlign: "center",
-    fontWeight: "500",
-    fontSize: 12,
-    color: "white",
-    width: "100%",
-    marginTop: 4,
-  },
-  fullImage: {
+  colorStripContainer: {
     width: "100%",
     height: "100%",
-    borderRadius: 8,
-    resizeMode: "cover",
-  },
-  colorStripContainer: {
     flexDirection: "row",
     borderRadius: 8,
     overflow: "hidden",

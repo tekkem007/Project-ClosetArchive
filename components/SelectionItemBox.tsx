@@ -1,7 +1,7 @@
 import { View, Image, Text, Pressable } from "react-native";
 import { layoutFinder } from "../utils/data";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import { colors } from "../utils/colors";
+import { thumbnailGridStyles } from "./thumbnailGridStyles";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 
@@ -26,7 +26,6 @@ export const SelectionItemBox = ({
   setSelectedIdCollector: Dispatch<SetStateAction<string[]>>;
   selectedIdCollector: string[];
 }) => {
-  const boxStyle = "w-16 h-16 rounded-lg";
   const [isSelected, setIsSelected] = useState(
     selectedIdCollector.includes(id),
   );
@@ -53,7 +52,7 @@ export const SelectionItemBox = ({
       onPress={() => {
         setIsSelected(!isSelected);
       }}
-      className={`my-1 relative overflow-hidden ${boxStyle}`}
+      style={thumbnailGridStyles.tile}
     >
       <Image
         style={{ resizeMode: "contain" }}
@@ -65,22 +64,18 @@ export const SelectionItemBox = ({
         }
       />
       <Text
-        style={{
-          textShadowColor: colors.black,
-          textShadowRadius: 15,
-        }}
-        className="absolute z-10 rounded-lg text-center font-medium text-xs text-white self-center w-full mt-1"
+        style={thumbnailGridStyles.label}
+        numberOfLines={2}
       >
         {name}
       </Text>
       {image !== "" ? (
         <Image
-          style={{ resizeMode: "cover" }}
-          className="w-full h-full rounded-lg"
+          style={thumbnailGridStyles.photo}
           source={{ uri: `data:image/*;base64,${image}` }}
         />
       ) : (
-        <View className={`flex flex-row rounded-lg ${boxStyle}`}>
+        <View className="flex flex-row w-full h-full rounded-lg">
           <View
             className="w-1/3 h-full rounded-l-lg"
             style={{ backgroundColor: primary }}

@@ -14,6 +14,7 @@ import { Children, ReactNode, useMemo } from "react";
 import { colors } from "../../utils/colors";
 import { defaultCategories } from "./Category";
 import { ItemBox } from "../../components/ItemBox";
+import { thumbnailGridStyles } from "../../components/thumbnailGridStyles";
 import { item } from "../../redux/itemsSlice";
 import { Category } from "../../redux/categoriesSlice";
 const InfoCardWrapper = ({
@@ -35,7 +36,7 @@ const InfoCardWrapper = ({
     >
       <ThemeText>{title}</ThemeText>
 
-      <View style={styles.row}>{children}</View>
+      <View style={thumbnailGridStyles.grid}>{children}</View>
     </Animated.View>
   );
 };
@@ -166,18 +167,18 @@ export const ClosetInfo = ({}) => {
             >
               {data[index].map((item: item) => {
                 return (
-                  <ItemBox
-                    primary={item.primaryColor || "#fff"}
-                    secondary={item.secondaryColor || "#fff"}
-                    tertiary={item.tertiaryColor || "#fff"}
-                    key={item.id}
-                    image={item.image}
-                    name={item.name}
-                    type={item.type}
-                    id={item.id}
-                    logs={item.logIds || []}
-                    addSpace={true}
-                  />
+                  <View key={item.id} style={thumbnailGridStyles.cell}>
+                    <ItemBox
+                      primary={item.primaryColor || "#fff"}
+                      secondary={item.secondaryColor || "#fff"}
+                      tertiary={item.tertiaryColor || "#fff"}
+                      image={item.image}
+                      name={item.name}
+                      type={item.type}
+                      id={item.id}
+                      logs={item.logIds || []}
+                    />
+                  </View>
                 );
               })}
             </InfoCardWrapper>
@@ -211,9 +212,6 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
     borderWidth: 1,
     padding: 8,
-  },
-  row: {
-    flexDirection: "row",
   },
   countRow: {
     flexDirection: "row",

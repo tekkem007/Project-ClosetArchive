@@ -19,6 +19,7 @@ import { useNavigation } from "@react-navigation/native";
 import { BackButton } from "../../components/BackButton";
 import { colors } from "../../utils/colors";
 import { localization } from "../../utils/localization";
+import { thumbnailGridStyles } from "../../components/thumbnailGridStyles";
 
 export const ItemSelector = () => {
   const itemsState = useSelector((state: RootState) => state.itemsList);
@@ -115,9 +116,9 @@ export const ItemSelector = () => {
                 color={collection.color ?? colors.white}
                 label={collection.label}
               >
-                <View style={styles.gridRow}>
+                <View style={thumbnailGridStyles.grid}>
                   {collectionItems.map(collectionItem => (
-                    <View key={collectionItem.id} style={styles.gridItem}>
+                    <View key={collectionItem.id} style={thumbnailGridStyles.cell}>
                       <SelectionItemBox
                         primary={collectionItem.primaryColor || colors.white}
                         secondary={
@@ -139,9 +140,9 @@ export const ItemSelector = () => {
           })}
 
           {groupedData.nonCollected.length > 0 && (
-            <View style={styles.gridRow}>
+            <View style={thumbnailGridStyles.grid}>
               {groupedData.nonCollected.map(nonCollectedItem => (
-                <View key={nonCollectedItem.id} style={styles.gridItem}>
+                <View key={nonCollectedItem.id} style={thumbnailGridStyles.cell}>
                   <SelectionItemBox
                     primary={nonCollectedItem.primaryColor || colors.white}
                     secondary={nonCollectedItem.secondaryColor || colors.white}
@@ -209,16 +210,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-  },
-  gridRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 8,
-  },
-  gridItem: {
-    width: "25%",
-    alignItems: "center",
-    paddingVertical: 5,
   },
   bottomSpacer: {
     height: 80,
