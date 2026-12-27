@@ -6,6 +6,12 @@ import type { item, logsType } from "../redux/itemsSlice";
 import type { SettingsType } from "../redux/settingsSlice";
 
 export const copy = {
+  missing: [
+    "Item unavailable",
+    "القطعة غير متوفرة",
+    "Prenda no disponible",
+    "Capo non disponibile",
+  ],
   closet: ["Closet", "خزانتي", "Armario", "Armadio"],
   outfits: ["Outfits", "إطلالات", "Looks", "Outfit"],
   laundry: ["Laundry", "الغسيل", "Lavado", "Bucato"],

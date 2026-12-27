@@ -1,6 +1,17 @@
 import "./global.css";
-import { I18nManager, StatusBar, useColorScheme } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import {
+  I18nManager,
+  StatusBar,
+  useColorScheme,
+  View,
+  ActivityIndicator,
+  Dimensions,
+} from "react-native";
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
 import Navigator from "./routers/stack";
 import { PaperProvider, MD3DarkTheme, MD3LightTheme } from "react-native-paper";
 import SplashScreen from "react-native-splash-screen";
@@ -27,9 +38,34 @@ function App(): ReactElement {
     SplashScreen.hide();
   }, []);
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider
+      initialMetrics={
+        initialWindowMetrics ?? {
+          frame: {
+            x: 0,
+            y: 0,
+            width: Dimensions.get("window").width,
+            height: Dimensions.get("window").height,
+          },
+          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+        }
+      }
+    >
       <ReduxProvider store={store}>
-        <PersistGate loading={null} persistor={persistor}>
+        <PersistGate
+          loading={
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: palette.bg,
+                justifyContent: "center",
+              }}
+            >
+              <ActivityIndicator size="large" color={palette.accent} />
+            </View>
+          }
+          persistor={persistor}
+        >
           <PaperProvider
             theme={{
               ...base,
@@ -44,7 +80,7 @@ function App(): ReactElement {
               },
             }}
           >
-            <SafeAreaView style={backgroundStyle} className="flex-1">
+            <SafeAreaView style={[backgroundStyle, { flex: 1 }]}>
               <StatusBar
                 barStyle={isDarkMode ? "light-content" : "dark-content"}
                 backgroundColor={backgroundStyle.backgroundColor}

@@ -11,6 +11,7 @@ import Icon from "react-native-vector-icons/Feather";
 import { RootState } from "../../redux/store";
 import {
   Action,
+  Empty,
   Tool,
   ui,
   usePalette,
@@ -31,8 +32,21 @@ export function ItemDetail({ route, navigation: nav }: any) {
     (s: RootState) => s.itemsList,
   );
   const custom = useSelector((s: RootState) => s.CategoryList.Categories);
-  const piece = items.find(x => x.id === route.params.id);
-  if (!piece) return null;
+  const piece = items.find(x => x.id === route.params?.id);
+  if (!piece) {
+    return (
+      <View
+        style={{ flex: 1, backgroundColor: p.bg, justifyContent: "center" }}
+      >
+        <Empty title={copy.missing[l]} icon="shopping-bag">
+          <Action
+            label={localization.My_closet[l]}
+            onPress={() => nav.popTo("StackNavHome", { screen: "Closet" })}
+          />
+        </Empty>
+      </View>
+    );
+  }
   const cat = [...defaultCategories, ...custom].find(
     c => c.index === piece.category,
   );

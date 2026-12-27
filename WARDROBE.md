@@ -21,3 +21,17 @@ npx jest --config jest.config.js --runInBand
 ```
 
 The screen tests use React test renderer with mocked navigation and native dependencies. They cover interactions and data binding. The APK was checked for alignment, signature, archive integrity and retained native assets. Installation, screen rendering on hardware and end-to-end camera use still require device testing.
+
+## Startup fix
+
+The stack explicitly opens StackNavHome. Previously the first declared route was ItemDetail, which required a selected garment. Opening the app on an empty closet therefore produced a blank screen. An invalid detail route now offers a return to the closet. The root supplies initial safe-area metrics and displays a loading indicator during storage restoration.
+
+To test a locally built, trusted Metro bundle, run the following commands from the project root. These checks run the entry point, persistence and routing with simulated Android modules. They inspect the rendered tree for the home route, wardrobe and primary controls.
+
+```sh
+npx react-native bundle --platform android --dev false --minify false --entry-file index.js --bundle-output /tmp/closet.jsbundle
+node tools/check-launch.cjs /tmp/closet.jsbundle
+node tools/check-launch.cjs /tmp/closet.jsbundle --populated
+node tools/check-launch.cjs /tmp/closet.jsbundle --no-insets
+node tools/check-launch.cjs /tmp/closet.jsbundle --populated --no-insets
+```

@@ -17,16 +17,16 @@ const Stack = createNativeStackNavigator();
 export default function Navigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator>
-        <Stack.Screen
-          name="ItemDetail"
-          component={ItemDetail}
-          options={{ headerShown: false }}
-        />
+      <Stack.Navigator initialRouteName="StackNavHome">
         <Stack.Screen
           name="StackNavHome"
           component={Home} //it has the bottomNav & notifications
           options={{ headerShown: false, orientation: "portrait" }}
+        />
+        <Stack.Screen
+          name="ItemDetail"
+          component={ItemDetail}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="CollectionForm"

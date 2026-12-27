@@ -168,3 +168,10 @@ it("renders stats and shows all add shortcuts", () => {
   expect(add).toContain("Add clothing");
   expect(add).toContain("Collection");
 });
+
+it("offers a way back to the closet when the item route has no ID", () => {
+  const popTo = jest.fn();
+  const root = render(<ItemDetail route={{}} navigation={{ popTo }} />);
+  act(() => root.findByType(Action).props.onPress());
+  expect(popTo).toHaveBeenCalledWith("StackNavHome", { screen: "Closet" });
+});
