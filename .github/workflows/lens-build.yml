@@ -1,0 +1,40 @@
+name: Verify Wardrobe Lens
+on:
+  push:
+    branches: [prepare-lens-150]
+    paths: [.github/workflows/lens-build.yml]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and extract source
+        run: |
+          echo '099553a4d568125f1eabdd913408f70746998fd2d2beff0e41cdbacded77b14d  LensBuild.bundle' | sha256sum -c -
+          git fetch ./LensBuild.bundle HEAD
+          git switch --detach 0892819430ea1b7be922fd7dd51d58a3d1129532
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --config jest.config.js --runInBand
+      - name: Assemble Android release
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WardrobeLens-unsigned
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 3
