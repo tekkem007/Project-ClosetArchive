@@ -1,0 +1,96 @@
+name: Wardrobe Lens candidate
+on:
+  push:
+    branches: [prepare-lens-150]
+    paths: [.github/workflows/lens-check.yml]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and extract source
+        run: |
+          echo 'e805c21fe5dca86b21513c89490c18586d248b73829fcef0259a2ccdd945afa7  LensCandidate.bundle' | sha256sum -c -
+          cp lens-demo.json /tmp/wardrobe.json
+          git fetch ./LensCandidate.bundle HEAD
+          git switch --detach 761f0a831e22779d2b89e744bb12d40e60e483bf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --config jest.config.js --runInBand
+      - name: Assemble Android release
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=4 -PreactNativeArchitectures=arm64-v8a,x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WardrobeLens-candidate
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Launch the Android emulator
+        run: |
+          sdkmanager 'system-images;android-30;default;x86_64' 'emulator'
+          echo no | avdmanager create avd --name lens --package 'system-images;android-30;default;x86_64'
+          sudo chown "$USER" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd lens -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics > /tmp/emulator.log 2>&1 &
+          timeout 150 adb wait-for-device
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb root
+          adb wait-for-device
+          adb shell wm size 1080x2160
+          adb shell wm density 440
+          adb shell input keyevent 82
+          adb shell settings put system screen_off_timeout 600000
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          keytool -genkeypair -keystore /tmp/test.p12 -storepass android -alias demo -keyalg RSA -dname CN=Emulator -validity 1
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /tmp/test.p12 --ks-pass pass:android --out /tmp/demo.apk android/app/build/outputs/apk/release/*.apk
+          adb install --no-incremental /tmp/demo.apk
+          mkdir /tmp/shots
+          p=io.github.tekkem007.wardrobelens
+          launch() { adb shell am start -W -n $p/com.myclosetx.MainActivity; sleep 6; }
+          shot() { sleep 2; adb exec-out screencap -p > /tmp/shots/$1.png; }
+          launch
+          shot fresh
+          adb shell am force-stop $p
+          dir=/data/user/0/$p/files/persistStore
+          adb shell mkdir -p $dir
+          adb push /tmp/wardrobe.json $dir/persist-root
+          adb shell "chown -R $(stat -c %u /data/user/0/$p) $dir;restorecon -RF $dir"
+          launch
+          shot closet
+          for pair in '320 outfits' '750 laundry' '962 stats' '112 home'; do
+            set -- $pair
+            adb shell input tap $1 1945
+            shot $2
+          done
+          adb shell input tap 230 850
+          shot detail
+          adb shell input tap 981 143
+          shot edit
+          adb shell uiautomator dump /sdcard/editor.xml || true
+          adb pull /sdcard/editor.xml /tmp/shots/editor.xml || true
+          adb shell cmd uimode night yes
+          adb shell am force-stop $p
+          launch
+          shot dark
+          adb logcat -b crash -d > /tmp/shots/crash.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WardrobeLens-screens
+          path: /tmp/shots
+          retention-days: 3
